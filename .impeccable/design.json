@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T09:58:27.5944829+08:00",
+  "title": "Design System: 分布式储能电站运行监测与寿命评估管理系统",
+  "extensions": {
+    "colorMeta": {
+      "primary-evergreen": {
+        "role": "primary",
+        "displayName": "Evergreen Action",
+        "canonical": "#247a64",
+        "tonalRamp": [
+          "#15473a",
+          "#1b5c4b",
+          "#206e5a",
+          "#247a64",
+          "#4b9280",
+          "#77ad9f",
+          "#acccc4",
+          "#d8e7e3"
+        ]
+      },
+      "accent-copper": {
+        "role": "secondary",
+        "displayName": "Estimate Copper",
+        "canonical": "#d0742d",
+        "tonalRamp": [
+          "#79431a",
+          "#9c5722",
+          "#bb6829",
+          "#d0742d",
+          "#d88d53",
+          "#e2a97d",
+          "#edcaaf",
+          "#f7e6d9"
+        ]
+      },
+      "danger-signal": {
+        "role": "tertiary",
+        "displayName": "Danger Signal",
+        "canonical": "#c4423a",
+        "tonalRamp": [
+          "#722622",
+          "#93322c",
+          "#b03b34",
+          "#c4423a",
+          "#cf645d",
+          "#da8a85",
+          "#e9b7b4",
+          "#f4dddc"
+        ]
+      },
+      "warning-amber": {
+        "role": "tertiary",
+        "displayName": "Warning Amber",
+        "canonical": "#bd7a16",
+        "tonalRamp": [
+          "#6e470d",
+          "#8e5c11",
+          "#aa6e14",
+          "#bd7a16",
+          "#c99240",
+          "#d6ad6f",
+          "#e6cca6",
+          "#f3e7d5"
+        ]
+      },
+      "success-verdant": {
+        "role": "tertiary",
+        "displayName": "Success Verdant",
+        "canonical": "#27865d",
+        "tonalRamp": [
+          "#174e36",
+          "#1d6546",
+          "#237954",
+          "#27865d",
+          "#4e9c7a",
+          "#79b49b",
+          "#add1c1",
+          "#d8e9e2"
+        ]
+      },
+      "sidebar-pine": {
+        "role": "neutral",
+        "displayName": "Pine Rail",
+        "canonical": "#16362f",
+        "tonalRamp": [
+          "#0d1f1b",
+          "#112923",
+          "#14312a",
+          "#16362f",
+          "#405a54",
+          "#6f827e",
+          "#a6b3b0",
+          "#d5dbda"
+        ]
+      },
+      "canvas-mineral": {
+        "role": "neutral",
+        "displayName": "Mineral Canvas",
+        "canonical": "#f2f4f1",
+        "tonalRamp": [
+          "#8c8e8c",
+          "#b6b7b5",
+          "#dadcd9",
+          "#f2f4f1",
+          "#f4f6f4",
+          "#f7f8f6",
+          "#fafbfa",
+          "#fdfdfc"
+        ]
+      },
+      "ink-forest": {
+        "role": "neutral",
+        "displayName": "Forest Ink",
+        "canonical": "#172420",
+        "tonalRamp": [
+          "#0d1513",
+          "#111b18",
+          "#15201d",
+          "#172420",
+          "#414b48",
+          "#6f7775",
+          "#a7acaa",
+          "#d5d8d7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Login statement only; drops from 40px to 30px at the 900px breakpoint."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page-intro headings and major page framing."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel titles and compact section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Application copy, forms, descriptions, and table cells."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, metadata, eyebrows, and status labels."
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "Changing numeric values and health percentages with tabular figures."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Identifiers, equations, and compact technical labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "ambient-panel",
+        "value": "0 1px 2px rgba(19, 44, 37, 0.04), 0 8px 24px rgba(19, 44, 37, 0.04)",
+        "purpose": "Primary surface panels, KPI cards, and clickable summary cards."
+      },
+      {
+        "name": "login-frame",
+        "value": "0 24px 70px rgba(23, 59, 52, 0.13)",
+        "purpose": "The single elevated authentication frame."
+      },
+      {
+        "name": "live-pulse",
+        "value": "0 0 0 3px rgba(42, 155, 104, 0.13)",
+        "purpose": "Semantic halo around the active simulation indicator."
+      }
+    ],
+    "motion": [
+      {
+        "name": "chart-trend-update",
+        "value": "350ms ease-out",
+        "purpose": "ECharts line and metric updates in real-time monitoring."
+      },
+      {
+        "name": "dashboard-chart-reveal",
+        "value": "500ms ease-out",
+        "purpose": "Initial dashboard chart reveal."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "monitor-wide",
+        "value": "1420px"
+      },
+      {
+        "name": "dashboard-wide",
+        "value": "1350px"
+      },
+      {
+        "name": "desktop-collapse",
+        "value": "1100px"
+      },
+      {
+        "name": "monitor-collapse",
+        "value": "1050px"
+      },
+      {
+        "name": "drawer-navigation",
+        "value": "900px"
+      },
+      {
+        "name": "compact",
+        "value": "640px"
+      },
+      {
+        "name": "phone",
+        "value": "520px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Default evergreen action for creating, confirming, or saving.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">新增电站</button>",
+      "css": ".ds-btn-primary { height: 32px; padding: 8px 15px; border: 1px solid #247a64; border-radius: 6px; background: #247a64; color: #ffffff; font: 600 12px/1.2 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; letter-spacing: 0; cursor: pointer; } .ds-btn-primary:hover { background: #185545; border-color: #185545; } .ds-btn-primary:focus-visible { outline: 3px solid rgba(36, 122, 100, 0.22); outline-offset: 2px; } .ds-btn-primary:active { background: #15473a; border-color: #15473a; transform: translateY(1px); }"
+    },
+    {
+      "name": "Plain Button",
+      "kind": "button",
+      "refersTo": "button-plain",
+      "description": "Quiet secondary action with an evergreen outline on white.",
+      "html": "<button class=\"ds-btn-plain\" type=\"button\">刷新数据</button>",
+      "css": ".ds-btn-plain { height: 32px; padding: 8px 15px; border: 1px solid #247a64; border-radius: 6px; background: #ffffff; color: #247a64; font: 600 12px/1.2 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; letter-spacing: 0; cursor: pointer; } .ds-btn-plain:hover { background: #e7f2ee; } .ds-btn-plain:focus-visible { outline: 3px solid rgba(36, 122, 100, 0.22); outline-offset: 2px; } .ds-btn-plain:active { background: #d4e5df; transform: translateY(1px); }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Compact white Element Plus-style input with an evergreen focus ring.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">设备名称</span><input class=\"ds-input\" value=\"滨江1号电池舱\" /></label>",
+      "css": ".ds-field { display: grid; gap: 6px; width: 240px; color: #42524c; font: 600 12px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; } .ds-input { box-sizing: border-box; height: 32px; padding: 4px 11px; border: 1px solid #c9d5cc; border-radius: 6px; background: #ffffff; color: #172420; font: 400 14px/1.55 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; letter-spacing: 0; outline: none; } .ds-input:hover { border-color: #88baa9; } .ds-input:focus-visible { border-color: #247a64; box-shadow: 0 0 0 3px rgba(36, 122, 100, 0.14); } .ds-input:active { border-color: #185545; }"
+    },
+    {
+      "name": "Active Sidebar Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Pine navigation rail item with hover wash and active fill.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" href=\"#devices\">设备管理</a><a class=\"ds-nav-item ds-nav-item-active\" href=\"#dashboard\">运行总览</a></nav>",
+      "css": ".ds-nav { display: grid; gap: 4px; width: 236px; padding: 14px 10px; border-radius: 8px; background: #16362f; } .ds-nav-item { box-sizing: border-box; display: flex; align-items: center; height: 42px; padding: 0 16px; border-radius: 6px; color: #bed2cb; font: 500 12px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; text-decoration: none; letter-spacing: 0; } .ds-nav-item:hover { background: rgba(255, 255, 255, 0.07); color: #f6fbf9; } .ds-nav-item:focus-visible { outline: 3px solid rgba(231, 164, 95, 0.45); outline-offset: -3px; } .ds-nav-item:active { background: #21473f; color: #ffffff; } .ds-nav-item-active { background: #2b6356; color: #ffffff; font-weight: 600; }"
+    },
+    {
+      "name": "Surface Panel",
+      "kind": "card",
+      "refersTo": "panel-surface",
+      "description": "Primary white working surface with a divider head and quiet shadow.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\"><div><h3 class=\"ds-panel-title\">运行趋势</h3><p class=\"ds-panel-subtitle\">选定电池组近 24 小时变化</p></div></header><div class=\"ds-panel-body\">SOC 与监测 SOH 将在此显示。</div></section>",
+      "css": ".ds-panel { box-sizing: border-box; width: 360px; overflow: hidden; border: 1px solid #dde5df; border-radius: 8px; background: #ffffff; box-shadow: 0 1px 2px rgba(19, 44, 37, 0.04), 0 8px 24px rgba(19, 44, 37, 0.04); } .ds-panel-head { min-height: 56px; box-sizing: border-box; padding: 14px 18px; border-bottom: 1px solid #dde5df; } .ds-panel-title { margin: 0; color: #172420; font: 700 15px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; letter-spacing: 0; } .ds-panel-subtitle { margin: 2px 0 0; color: #66756f; font: 400 12px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; } .ds-panel-body { padding: 18px; color: #172420; font: 400 14px/1.55 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "description": "Compact semantic status tag with text, tinted fill, and thin border.",
+      "html": "<span class=\"ds-chip ds-chip-success\"><span class=\"ds-chip-dot\"></span>在线</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border: 1px solid #b7d9c8; border-radius: 4px; background: #e7f4ec; color: #246e4f; font: 600 12px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; letter-spacing: 0; } .ds-chip-dot { width: 6px; height: 6px; border-radius: 50%; background: #27865d; }"
+    },
+    {
+      "name": "KPI Stat Card",
+      "kind": "card",
+      "description": "Dashboard counter with a soft evergreen icon well and tabular value.",
+      "html": "<article class=\"ds-kpi-card\"><span class=\"ds-kpi-icon\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg></span><div><span class=\"ds-kpi-label\">在线设备</span><strong class=\"ds-kpi-value\">8<small>台</small></strong></div></article>",
+      "css": ".ds-kpi-card { display: flex; align-items: center; gap: 12px; width: 190px; box-sizing: border-box; padding: 15px; border: 1px solid #dde5df; border-radius: 8px; background: #ffffff; box-shadow: 0 1px 2px rgba(19, 44, 37, 0.04), 0 8px 24px rgba(19, 44, 37, 0.04); } .ds-kpi-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 7px; background: #e7f2ee; color: #247a64; } .ds-kpi-icon svg { width: 19px; height: 19px; } .ds-kpi-label { display: block; color: #66756f; font: 400 12px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; } .ds-kpi-value { display: block; margin-top: 2px; color: #172420; font: 700 24px/1.25 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0; } .ds-kpi-value small { margin-left: 3px; color: #66756f; font-size: 11px; font-weight: 400; }"
+    },
+    {
+      "name": "Interactive Data Row",
+      "kind": "custom",
+      "description": "Keyboard-focusable ranking or device row with border, hover, and active states.",
+      "html": "<div class=\"ds-data-row\" tabindex=\"0\"><span class=\"ds-row-index\">01</span><span class=\"ds-row-main\"><strong>西北6号电池舱</strong><small>XB-BAT-006 · 西北风光配储站</small></span><span class=\"ds-row-value\">87.02%</span></div>",
+      "css": ".ds-data-row { display: grid; grid-template-columns: 28px minmax(130px, 1fr) 64px; align-items: center; gap: 10px; width: 380px; box-sizing: border-box; padding: 11px 8px; border: 1px solid transparent; border-bottom-color: #edf1ee; border-radius: 6px; background: transparent; color: #172420; cursor: pointer; } .ds-data-row:hover { background: #f8faf8; } .ds-data-row:focus-visible { outline: 3px solid rgba(36, 122, 100, 0.2); outline-offset: 1px; border-color: #88baa9; } .ds-data-row:active { background: #e7f2ee; border-color: #a9cdc1; } .ds-row-index { color: #8a9993; font: 400 12px/1.5 \"Cascadia Mono\", Consolas, monospace; } .ds-row-main strong, .ds-row-main small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-row-main strong { font: 600 13px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; } .ds-row-main small { color: #66756f; font: 400 11px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; } .ds-row-value { color: #30423b; font: 400 12px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; font-variant-numeric: tabular-nums; text-align: right; }"
+    },
+    {
+      "name": "SOH Assessment Ring",
+      "kind": "custom",
+      "description": "Circular health gauge paired with evergreen emphasis for capacity-assessed SOH.",
+      "html": "<div class=\"ds-soh-ring\" role=\"img\" aria-label=\"当前 SOH 94.24%\"><div class=\"ds-soh-ring-inner\"><strong>94.24%</strong><span>SOH</span></div></div>",
+      "css": ".ds-soh-ring { display: grid; width: 142px; height: 142px; place-items: center; border-radius: 50%; background: conic-gradient(#247a64 0deg 339.3deg, #dde5df 339.3deg 360deg); } .ds-soh-ring-inner { display: flex; align-items: center; justify-content: center; flex-direction: column; width: 118px; height: 118px; border-radius: 50%; background: #ffffff; } .ds-soh-ring-inner strong { color: #172420; font: 700 25px/1.2 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0; } .ds-soh-ring-inner span { margin-top: 2px; color: #66756f; font: 500 11px/1.4 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; }"
+    },
+    {
+      "name": "Login Split Frame",
+      "kind": "custom",
+      "description": "Signature authentication frame with pine grid brand panel and copper rule.",
+      "html": "<div class=\"ds-login-frame\"><section class=\"ds-login-brand\"><div class=\"ds-login-brand-head\"><span class=\"ds-login-mark\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M13 2 4 14h7l-1 8 9-12h-7l1-8Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg></span><div><strong>ESS INSIGHT</strong><small>分布式储能电站运行监测与寿命评估</small></div></div><h1>让每座储能电站<br/>运行有数可循</h1></section><section class=\"ds-login-panel\"><div class=\"ds-login-form\"><span>系统登录</span><h2>欢迎回来</h2><label>用户名<input class=\"ds-login-input\" value=\"admin\" /></label><label>密码<input class=\"ds-login-input\" type=\"password\" value=\"password\" /></label><button class=\"ds-login-submit\" type=\"button\">登录系统</button></div></section></div>",
+      "css": ".ds-login-frame { display: grid; width: min(760px, 100%); min-height: 430px; grid-template-columns: 1.05fr 0.95fr; overflow: hidden; border: 1px solid #cfdcd4; border-radius: 8px; background: #ffffff; box-shadow: 0 24px 70px rgba(23, 59, 52, 0.13); } .ds-login-brand { display: flex; flex-direction: column; box-sizing: border-box; padding: 34px 36px 30px; background-color: #173b34; background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px); background-size: 42px 42px; color: #e9f2ee; border-bottom: 5px solid #df9351; } .ds-login-brand-head { display: flex; align-items: center; gap: 10px; } .ds-login-mark { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; background: #e7a45f; color: #17342d; } .ds-login-mark svg { width: 19px; height: 19px; } .ds-login-brand strong { display: block; color: #f4faf7; font: 700 13px/1.3 \"Microsoft YaHei\", sans-serif; } .ds-login-brand small { display: block; margin-top: 2px; color: #c7dad3; font: 400 11px/1.4 \"Microsoft YaHei\", sans-serif; } .ds-login-brand h1 { margin: auto 0 0; color: #f8fbfa; font: 700 30px/1.25 \"Microsoft YaHei\", \"PingFang SC\", sans-serif; letter-spacing: 0; } .ds-login-panel { display: grid; place-items: center; padding: 34px 38px; } .ds-login-form { display: grid; width: min(290px, 100%); gap: 14px; } .ds-login-form > span { color: #247a64; font: 700 12px/1.4 \"Microsoft YaHei\", sans-serif; } .ds-login-form h2 { margin: 0 0 8px; color: #172420; font: 700 28px/1.25 \"Microsoft YaHei\", sans-serif; } .ds-login-form label { display: grid; gap: 6px; color: #405149; font: 600 12px/1.4 \"Microsoft YaHei\", sans-serif; } .ds-login-input { height: 34px; padding: 4px 10px; border: 1px solid #c9d5cc; border-radius: 6px; color: #172420; font: 400 14px/1.4 \"Microsoft YaHei\", sans-serif; outline: none; } .ds-login-input:focus-visible { border-color: #247a64; box-shadow: 0 0 0 3px rgba(36,122,100,0.14); } .ds-login-submit { height: 38px; border: 1px solid #247a64; border-radius: 6px; background: #247a64; color: #ffffff; font: 600 13px/1.2 \"Microsoft YaHei\", sans-serif; cursor: pointer; } .ds-login-submit:hover { background: #185545; } .ds-login-submit:focus-visible { outline: 3px solid rgba(36,122,100,0.22); outline-offset: 2px; } .ds-login-submit:active { background: #15473a; transform: translateY(1px); } @media (max-width: 620px) { .ds-login-frame { grid-template-columns: 1fr; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Instrumented Control Room",
+    "overview": "The interface behaves like a calm, well-lit control room: a dark pine navigation rail anchors the workspace, while white instrument panels sit on a mineral grey-green field. The mood is operational, steady, and legible before it is decorative; every visual choice helps an operator scan equipment state, compare numbers, or move an alert toward closure.\n\nDepth comes from thin borders, quiet tonal surfaces, and a restrained ambient shadow rather than glass effects or dramatic elevation. Evergreen carries action and healthy state, copper marks estimates and attention, and semantic red and amber appear only when risk or work needs a clear signal. The login screen is the one expressive exception, using a disciplined grid pattern and a copper rule to frame the product without turning the working console into a marketing page.",
+    "keyCharacteristics": [
+      "Fixed pine-green navigation rail (236px) against a mineral canvas (#f2f4f1)",
+      "White instrument panels with thin grey-green borders and an 8px radius",
+      "Evergreen primary actions (#247a64) with copper estimation accents (#d0742d)",
+      "Compact Chinese operations typography, tabular metrics, and monospaced identifiers",
+      "Low ambient shadows and tonal state surfaces instead of heavy elevation",
+      "Responsive collapse to a drawer navigation at 900px and compact grids at 640px"
+    ],
+    "rules": [
+      {
+        "name": "The Evergreen Action Rule",
+        "body": "Evergreen (#247a64) is the default signal for primary action, active navigation, and healthy emphasis; copper (#d0742d) must not replace it as the general action color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Copper Estimate Rule",
+        "body": "Copper is a targeted signal for estimation, predictions, or secondary attention; keep it to text, rules, chart series, and small tonic panels rather than large surfaces.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Numerals Rule",
+        "body": "Metrics, IDs, equations, and times use tabular numerals or monospaced figures with zero tracking so values remain aligned while data refreshes.",
+        "section": "typography"
+      },
+      {
+        "name": "The Border-First Depth Rule",
+        "body": "Use a 1px Mist Border and white-on-mineral contrast to establish layers first; add the Ambient Panel shadow only for primary working surfaces, never as a substitute for clear grouping.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do place white panels directly on the mineral canvas (#f2f4f1) with a 1px #dde5df border and 8px radius.",
+      "Do reserve #247a64 for primary actions, active navigation, healthy emphasis, and positive data series.",
+      "Do use #d0742d and #fbefe5 only for estimates, RUL emphasis, or targeted secondary attention.",
+      "Do keep letter spacing at 0 and use tabular figures for every changing metric, percentage, and identifier.",
+      "Do keep controls at 6px radius, inner tiles at 7px, panels at 8px, and progress bars at 4px.",
+      "Do accompany semantic color with a text label or icon so status is never communicated by color alone.",
+      "Do collapse multi-column grids, filter bars, and detail layouts at the established 1100px, 900px, and 640px breakpoints."
+    ],
+    "donts": [
+      "Don't use decorative gradient orbs, bokeh blobs, floating glass cards, or purple-blue neon palettes in the working console.",
+      "Don't exceed an 8px radius on panels, cards, dialogs, or the login frame.",
+      "Don't use display-scale type inside dense panels; 40px display type belongs to the login statement, while operational pages stay at 21px headings or below.",
+      "Don't introduce negative letter spacing or viewport-scaled font sizes.",
+      "Don't stack heavy shadows; beyond the defined Ambient Panel, Login Frame, and Live Pulse shadows, use borders and tonal fills for separation.",
+      "Don't use red, amber, or copper as large decorative page backgrounds; keep them as signal surfaces.",
+      "Don't present monitoring SOH and capacity-assessed SOH under the same unqualified “SOH” label in charts or KPI copy.",
+      "Don't turn first-phase operational screens into marketing-style hero compositions."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "6cd5625772fd2d545868aebb490b039bccbc9957b2767bd61c9a0552881c5ed0"
+  }
+}
