@@ -1,0 +1,527 @@
+:root {
+  --canvas: #e2e8e4;
+  --canvas-cool: #e6ebe8;
+  --work: #f0f3f1;
+  --overlay: #ffffff;
+  --rail: #18231f;
+  --rail-raised: #1e2c27;
+  --scope: #17211d;
+  --scope-raised: #1e2c27;
+  --ink: #1d2623;
+  --ink-soft: #4b5752;
+  --ink-muted: #586660;
+  --ink-faint: #75827c;
+  --stroke: #d3dad6;
+  --stroke-strong: #c2ccc7;
+  --stroke-dark: #2c3b35;
+  --primary: #2a6d5d;
+  --primary-deep: #20564a;
+  --primary-bright: #78b8a2;
+  --primary-soft: #dce7e2;
+  --copper: #bd6a36;
+  --copper-ink: #8f4d25;
+  --copper-soft: #efe2d7;
+  --amber: #a86917;
+  --amber-bright: #edb45c;
+  --amber-soft: #f1e7d4;
+  --danger: #b9413d;
+  --danger-ink: #98312e;
+  --danger-soft: #f1dfdd;
+}
+
+::selection {
+  background: #cbd6d0;
+  color: #1d2623;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #aab5af;
+  background-clip: padding-box;
+}
+
+:focus-visible {
+  outline-color: #2a6d5d;
+}
+
+/* Soft graphite shell: dark and grounded, but no longer colourless or pure black. */
+.brand-mark {
+  border-color: rgb(120 184 162 / 27%);
+  background: #20362f;
+  color: #8bc2ad;
+}
+
+.brand-mark .brand-pulse {
+  stroke: #d49a6a;
+}
+
+.brand-copy strong {
+  color: #f1f4f2;
+}
+
+.brand-copy small,
+.rail-environment span {
+  color: #8f9c96;
+}
+
+.nav-group-label {
+  color: #89958f;
+}
+
+.nav-item {
+  color: #a8b2ae;
+}
+
+.nav-item:hover {
+  background: rgb(255 255 255 / 5%);
+  color: #eef2f0;
+}
+
+.nav-item.is-active {
+  background: rgb(255 255 255 / 6.5%);
+  color: #f4f6f5;
+  box-shadow: inset 0 0 0 1px rgb(147 190 174 / 11%);
+}
+
+.nav-item.is-active svg {
+  color: #84bba7;
+}
+
+.nav-signal {
+  background: #84bba7;
+  box-shadow: 0 0 0 3px rgb(132 187 167 / 10%);
+}
+
+.rail-foot {
+  background: #17221e;
+}
+
+.rail-env-dot {
+  background: #78b8a2;
+  box-shadow: 0 0 0 4px rgb(120 184 162 / 10%);
+}
+
+.rail-environment strong {
+  color: #d7dedb;
+}
+
+.avatar {
+  background: #22362f;
+  color: #f0f3f1;
+}
+
+.user-copy strong {
+  color: #252f2b;
+}
+
+.live-chip {
+  border-color: #cdd6d1;
+  background: #f2f5f3;
+  color: #4b5852;
+}
+
+.live-dot,
+.live-dot::after,
+.status-running,
+.foot-dot {
+  background: var(--primary);
+}
+
+.live-cycle {
+  border-left-color: #cfd8d3;
+  color: #5a6862;
+}
+
+.icon-button {
+  color: #5b6862;
+}
+
+.icon-button:hover {
+  border-color: #ced7d2;
+  background: #eff3f0;
+  color: var(--ink);
+}
+
+.user-chip:hover {
+  background: #dde4df;
+}
+
+/* The canvas and work surface now sit closer together in value. */
+.telemetry-label {
+  color: #505d57;
+}
+
+.telemetry-main span,
+.telemetry-caption {
+  color: #4f5c56;
+}
+
+.telemetry-note {
+  color: #55625c;
+}
+
+.availability-meter i {
+  background: #c3ccc7;
+}
+
+.availability-meter .is-online {
+  background: #336d5e;
+}
+
+.availability-meter .is-muted {
+  background: #abb6b0;
+}
+
+.linear-scale {
+  background: #c9d1cc;
+}
+
+.linear-scale-fill {
+  background: #336d5e;
+}
+
+.ink-online {
+  color: #336d5e !important;
+}
+
+/* The scope shares the sidebar's green-tinged graphite family, not pure black. */
+.scope-panel {
+  border-color: #2b3a34;
+  background: var(--scope);
+  color: #edf1ef;
+}
+
+.scope-head h2 {
+  color: #f3f6f4;
+}
+
+.scope-head p {
+  color: #98a59f;
+}
+
+.device-selector {
+  border-color: #34463e;
+  background: rgb(255 255 255 / 3%);
+}
+
+.device-selector strong {
+  color: #f0f3f1;
+}
+
+.device-selector small {
+  color: #98a59f;
+}
+
+.device-selector > svg {
+  stroke: #909d97;
+}
+
+.scope-readouts {
+  border-top-color: #2c3b35;
+}
+
+.scope-readout > span {
+  color: #929f99;
+}
+
+.scope-readout strong {
+  color: #eff3f0;
+}
+
+.scope-readout strong small {
+  color: #a0aca6;
+}
+
+.scope-readout em {
+  color: #91a09a;
+}
+
+.scope-readout.is-primary strong {
+  color: #7ab9a3;
+}
+
+.scope-legend {
+  color: #98a59f;
+}
+
+.legend-soc {
+  background: #78b8a2;
+}
+
+.legend-soh {
+  background: #b7c7c0;
+}
+
+.legend-threshold {
+  border-top-color: #ff7c74;
+}
+
+.trend-chart .grid-line {
+  stroke: #2d3b35;
+}
+
+.trend-chart .track-divider {
+  stroke: #394942;
+}
+
+.trend-chart .chart-text {
+  fill: #919f99;
+}
+
+.trend-chart .track-label {
+  fill: #adb8b3;
+}
+
+.trend-chart .soc-area {
+  fill: rgb(108 177 153 / 8%);
+}
+
+.trend-chart .soc-line {
+  stroke: #78b8a2;
+}
+
+.trend-chart .soh-line {
+  stroke: #b7c7c0;
+}
+
+.trend-chart .end-point.soc {
+  stroke: #91c9b6;
+}
+
+.trend-chart .end-point.soh {
+  stroke: #ccd7d2;
+}
+
+.trend-chart .end-pulse {
+  stroke: #78b8a2;
+}
+
+.trend-chart .crosshair-line {
+  stroke: #adb8b3;
+}
+
+.trend-chart circle[fill="#7dd3c7"] {
+  fill: #b7c7c0 !important;
+}
+
+.chart-tooltip {
+  border-color: #d4dbd7;
+  background: #ffffff;
+}
+
+.tooltip-row i[style*="background:#7dd3c7"] {
+  background: #91a49d !important;
+}
+
+.trend-figure figcaption {
+  border-top-color: #2d3b35;
+  color: #91a09a;
+}
+
+.trend-figure figcaption span:first-child {
+  color: #adb8b3;
+}
+
+/* Porcelain surfaces keep their clarity; active controls use soft green-graphite. */
+.section-head h2,
+.open-head h2 {
+  color: var(--ink);
+}
+
+.queue-total {
+  color: #222c28;
+}
+
+.filter-chip {
+  background: #e6ebe8;
+  color: #56635d;
+}
+
+.filter-chip:hover {
+  background: #dce3df;
+  color: #27322d;
+}
+
+.filter-chip.is-active {
+  background: #1c2823;
+  color: #f3f5f3;
+}
+
+.signal-row {
+  border-top-color: #d9dfdc;
+}
+
+.signal-row:hover,
+.signal-row:focus-visible {
+  background: #edf1ef;
+}
+
+.signal-row strong {
+  color: #1d2824;
+}
+
+.signal-message {
+  color: #53615b;
+}
+
+.signal-time,
+.signal-row-meta {
+  color: #596761;
+}
+
+.signal-code {
+  color: #4e5c56;
+}
+
+.signal-state {
+  border-color: #cfd8d3;
+  background: #eff2f0;
+  color: #56645e;
+}
+
+.signal-row > svg {
+  stroke: #7d8b84;
+}
+
+.signal-row:hover > svg {
+  stroke: var(--primary);
+}
+
+.signal-foot {
+  border-top-color: #d9dfdc;
+  color: #56635d;
+}
+
+.signal-foot strong {
+  color: #343f39;
+}
+
+.foot-separator {
+  background: #cdd6d1;
+}
+
+.text-link {
+  color: #2a6d5d;
+}
+
+.text-link.is-dark {
+  color: #2f6758;
+}
+
+/* Instrument deck: lower-saturation green is confined to small calibrated surfaces. */
+.snapshot-tag,
+.reading-type {
+  color: #596760;
+}
+
+.instrument-name {
+  color: #3a4842;
+}
+
+.instrument-number {
+  color: var(--ink);
+}
+
+.instrument-number span {
+  color: #5a6862;
+}
+
+.reading-type.is-live {
+  color: #2c6e5d;
+}
+
+.reading-type.is-live i {
+  background: var(--primary);
+}
+
+.instrument-ruler {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(10% - 1px),
+      rgb(37 50 44 / 14%) calc(10% - 1px),
+      rgb(37 50 44 / 14%) 10%
+    ),
+    #d5dcd8;
+  background-clip: padding-box;
+}
+
+.instrument-ruler > span {
+  background: #3b7162;
+}
+
+.soh-ruler > span {
+  background: #647f75;
+}
+
+.ruler-marker {
+  background: #1f2925;
+}
+
+.instrument-copy {
+  color: #55635d;
+}
+
+.instrument-copy strong {
+  color: #334a41;
+}
+
+.health-row:hover {
+  background: rgb(247 249 247 / 74%);
+}
+
+.health-identity strong,
+.station-identity strong {
+  color: #1e2924;
+}
+
+.health-identity small,
+.station-identity small {
+  color: #68756f;
+}
+
+.health-scale {
+  background: #d5dcd8;
+}
+
+.health-scale span {
+  background: #5b8175;
+}
+
+.health-value {
+  color: #25312c;
+}
+
+.health-value small {
+  color: #66736d;
+}
+
+.station-identity small {
+  color: #66736d;
+}
+
+.station-state-text {
+  color: #2f6c5c;
+}
+
+.station-metrics span {
+  color: #66736d;
+}
+
+.station-metrics b {
+  color: #2c3933;
+}
+
+.prototype-note {
+  color: var(--ink-muted);
+}
+
+.prototype-badge {
+  background: #1c2823;
+  color: #f0f3f1;
+}
+
+.toast {
+  border-color: #36463f;
+  background: #1c2823;
+}

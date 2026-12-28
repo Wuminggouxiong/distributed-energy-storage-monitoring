@@ -8,6 +8,9 @@ import com.desslms.vo.MaintenanceOrderVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
+
+import java.time.LocalDateTime;
 
 @Mapper
 public interface MaintenanceOrderMapper extends BaseMapper<MaintenanceOrder> {
@@ -61,4 +64,44 @@ public interface MaintenanceOrderMapper extends BaseMapper<MaintenanceOrder> {
 
     @Select("SELECT COUNT(*) FROM maintenance_order WHERE device_id = #{deviceId} AND status IN ('PENDING', 'PROCESSING')")
     long countActiveByDeviceId(@Param("deviceId") Long deviceId);
+
+    @Update("""
+            UPDATE maintenance_order
+            SET assignee_id = #{assigneeId}, updated_at = CURRENT_TIMESTAMP(3)
+            WHERE id = #{id} AND assignee_id IS NULL AND status = 'PENDING'
+            """)
+    int claimIfUnassigned(@Param("id") Long id, @Param("assigneeId") Long assigneeId);
+
+    @Update("""
+            UPDATE maintenance_order
+            SET assignee_id = #{assigneeId},
+                status = CASE WHEN status = 'PENDING' THEN 'PROCESSING' ELSE status END,
+                updated_at = CURRENT_TIMESTAMP(3)
+            WHERE id = #{id} AND status NOT IN ('COMPLETED', 'CANCELLED')
+            """)
+    int assignIfActive(@Param("id") Long id, @Param("assigneeId") Long assigneeId);
+
+    @Update("""
+            UPDATE maintenance_order
+            SET status = #{targetStatus}, completed_at = #{completedAt}, updated_at = CURRENT_TIMESTAMP(3)
+            WHERE id = #{id} AND status = #{expectedStatus}
+            """)
+    int updateStatusAsAdmin(@Param("id") Long id,
+                            @Param("expectedStatus") String expectedStatus,
+                            @Param("targetStatus") String targetStatus,
+                            @Param("completedAt") LocalDateTime completedAt);
+
+    @Update("""
+            UPDATE maintenance_order
+            SET status = #{targetStatus}, completed_at = #{completedAt}, updated_at = CURRENT_TIMESTAMP(3)
+            WHERE id = #{id} AND status = #{expectedStatus} AND assignee_id = #{assigneeId}
+            """)
+    int updateStatusAsAssignee(@Param("id") Long id,
+                               @Param("expectedStatus") String expectedStatus,
+                               @Param("targetStatus") String targetStatus,
+                               @Param("completedAt") LocalDateTime completedAt,
+                               @Param("assigneeId") Long assigneeId);
+
+    @Select("SELECT * FROM maintenance_order WHERE id = #{id} FOR UPDATE")
+    MaintenanceOrder selectByIdForUpdate(@Param("id") Long id);
 }

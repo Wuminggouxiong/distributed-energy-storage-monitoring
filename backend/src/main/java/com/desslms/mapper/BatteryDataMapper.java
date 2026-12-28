@@ -25,7 +25,7 @@ public interface BatteryDataMapper extends BaseMapper<BatteryData> {
                 <if test="startTime != null">AND collect_time &gt;= #{startTime}</if>
                 <if test="endTime != null">AND collect_time &lt;= #{endTime}</if>
                 ORDER BY collect_time DESC, id DESC
-                LIMIT #{limit}
+                <if test="limit != null">LIMIT #{limit}</if>
             ) recent
             ORDER BY collect_time ASC, id ASC
             </script>

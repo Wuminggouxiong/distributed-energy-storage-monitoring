@@ -1,68 +1,68 @@
 ---
-name: "分布式储能电站运行监测与寿命评估管理系统"
-description: "Calm, instrument-led operations console for distributed energy-storage monitoring and life assessment"
+name: "dess-lms — Neutral Instrument"
+description: "Precise, restrained industrial monitoring software built from graphite, porcelain, fog grey, calibrated typography, and semantic signals"
 colors:
-  canvas-mineral: "#f2f4f1"
-  surface-white: "#ffffff"
-  surface-soft: "#f8faf8"
-  ink-forest: "#172420"
-  ink-regular: "#42524c"
-  ink-muted: "#66756f"
-  border-mist: "#dde5df"
-  border-strong: "#c9d5cc"
-  primary-evergreen: "#247a64"
-  primary-deep: "#185545"
-  primary-soft: "#e7f2ee"
-  accent-copper: "#d0742d"
-  accent-copper-soft: "#fbefe5"
-  danger-signal: "#c4423a"
-  danger-soft: "#fbeceb"
-  warning-amber: "#bd7a16"
-  warning-soft: "#fbf2e2"
-  success-verdant: "#27865d"
-  sidebar-pine: "#16362f"
-  sidebar-active: "#2b6356"
+  canvas: "#e3e5e4"
+  canvas-subtle: "#e8eae9"
+  surface: "#f0f1f0"
+  surface-raised: "#f7f8f7"
+  overlay: "#ffffff"
+  graphite: "#202323"
+  graphite-deep: "#1e2121"
+  ink: "#232625"
+  ink-secondary: "#4d5552"
+  ink-muted: "#59615e"
+  border: "#d3d7d5"
+  border-strong: "#c2c8c5"
+  action: "#505855"
+  action-hover: "#3b423f"
+  state-normal: "#59615e"
+  state-offline: "#6f7874"
+  state-unknown: "#8b938f"
+  critical: "#b9413d"
+  warning: "#a86917"
+  estimate: "#bd6a36"
 typography:
   display:
-    fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif'
-    fontSize: "2.5rem"
-    fontWeight: 700
-    lineHeight: 1.25
+    fontFamily: '"Barlow Semi Condensed", "Manrope", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif'
+    fontSize: "1.75rem"
+    fontWeight: 620
+    lineHeight: 1.2
     letterSpacing: "0em"
   headline:
-    fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif'
-    fontSize: "1.3125rem"
-    fontWeight: 700
-    lineHeight: 1.35
+    fontFamily: '"Barlow Semi Condensed", "Manrope", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif'
+    fontSize: "1.5rem"
+    fontWeight: 620
+    lineHeight: 1.3
     letterSpacing: "0em"
   title:
-    fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif'
+    fontFamily: '"Manrope", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif'
     fontSize: "0.9375rem"
-    fontWeight: 700
+    fontWeight: 650
     lineHeight: 1.4
     letterSpacing: "0em"
   body:
-    fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif'
+    fontFamily: '"Manrope", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif'
     fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.55
+    lineHeight: 1.5
     letterSpacing: "0em"
   label:
-    fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif'
+    fontFamily: '"Manrope", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif'
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "0em"
   metric:
-    fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif'
-    fontSize: "1.5rem"
-    fontWeight: 700
-    lineHeight: 1.25
+    fontFamily: '"Barlow Semi Condensed", "Manrope", "Microsoft YaHei UI", sans-serif'
+    fontSize: "2.5625rem"
+    fontWeight: 600
+    lineHeight: 1.05
     letterSpacing: "0em"
     fontFeature: "tnum"
   mono:
-    fontFamily: '"Cascadia Mono", "SFMono-Regular", Consolas, monospace'
-    fontSize: "0.75rem"
+    fontFamily: '"IBM Plex Mono", "Cascadia Mono", Consolas, monospace'
+    fontSize: "0.6875rem"
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "0em"
@@ -70,248 +70,305 @@ typography:
 rounded:
   xs: "4px"
   sm: "6px"
-  md: "7px"
-  lg: "8px"
-  round: "50%"
+  md: "8px"
+  lg: "10px"
+  xl: "12px"
+  pill: "999px"
 spacing:
-  xxs: "4px"
-  xs: "8px"
-  sm: "12px"
-  md: "16px"
-  lg: "20px"
-  xl: "24px"
-  page: "28px"
-  section: "36px"
+  1: "4px"
+  2: "8px"
+  3: "12px"
+  4: "16px"
+  5: "20px"
+  6: "24px"
+  7: "28px"
+  8: "32px"
+  9: "36px"
+  10: "40px"
+  12: "48px"
 components:
   button-primary:
-    backgroundColor: "{colors.primary-evergreen}"
-    textColor: "{colors.surface-white}"
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.overlay}"
     typography: "{typography.label}"
     rounded: "{rounded.sm}"
-    padding: "8px 15px"
+    padding: "0 14px"
     height: "32px"
   button-primary-hover:
-    backgroundColor: "{colors.primary-deep}"
-    textColor: "{colors.surface-white}"
+    backgroundColor: "{colors.action-hover}"
+    textColor: "{colors.overlay}"
     typography: "{typography.label}"
     rounded: "{rounded.sm}"
-    padding: "8px 15px"
-    height: "32px"
-  button-plain:
-    backgroundColor: "{colors.surface-white}"
-    textColor: "{colors.primary-evergreen}"
-    typography: "{typography.label}"
-    rounded: "{rounded.sm}"
-    padding: "8px 15px"
+    padding: "0 14px"
     height: "32px"
   input-field:
-    backgroundColor: "{colors.surface-white}"
-    textColor: "{colors.ink-forest}"
+    backgroundColor: "{colors.overlay}"
+    textColor: "{colors.ink}"
     typography: "{typography.body}"
     rounded: "{rounded.sm}"
     padding: "4px 11px"
     height: "32px"
-  panel-surface:
-    backgroundColor: "{colors.surface-white}"
-    textColor: "{colors.ink-forest}"
+  work-surface:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.md}"
     padding: "18px"
-  nav-item-active:
-    backgroundColor: "{colors.sidebar-active}"
-    textColor: "{colors.surface-white}"
+  instrument-surface:
+    backgroundColor: "{colors.graphite-deep}"
+    textColor: "{colors.surface-raised}"
+    typography: "{typography.metric}"
+    rounded: "{rounded.xl}"
+    padding: "18px"
+  data-row:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    height: "54px"
+  status-chip:
+    backgroundColor: "{colors.surface-raised}"
+    textColor: "{colors.ink-secondary}"
     typography: "{typography.label}"
-    rounded: "{rounded.sm}"
-    padding: "0 16px"
-    height: "42px"
-    width: "216px"
+    rounded: "{rounded.xs}"
+    height: "24px"
+  sidebar-active:
+    backgroundColor: "{colors.graphite}"
+    textColor: "{colors.overlay}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    padding: "0 10px"
+    height: "40px"
 ---
 
-# Design System: 分布式储能电站运行监测与寿命评估管理系统
+# Design System: dess-lms — Neutral Instrument
 
 ## Overview
 
-**Creative North Star: "The Instrumented Control Room"**
+**Creative North Star: "Neutral Instrument".**
 
-The interface behaves like a calm, well-lit control room: a dark pine navigation rail anchors the workspace, while white instrument panels sit on a mineral grey-green field. The mood is operational, steady, and legible before it is decorative; every visual choice helps an operator scan equipment state, compare numbers, or move an alert toward closure.
+dess-lms is an industrial monitoring and battery-life assessment console. Its visual identity comes from precision, restraint, calibrated data presentation, and tonal continuity, not from green energy branding or generic SaaS decoration.
 
-Depth comes from thin borders, quiet tonal surfaces, and a restrained ambient shadow rather than glass effects or dramatic elevation. Evergreen carries action and healthy state, copper marks estimates and attention, and semantic red and amber appear only when risk or work needs a clear signal. The login screen is the one expressive exception, using a disciplined grid pattern and a copper rule to frame the product without turning the working console into a marketing page.
+The formal palette is built from neutral graphite, deep instrument black, fog grey, porcelain, and white overlay. Graphite creates structure; porcelain and fog grey create working surfaces; semantic colour is reserved for meaning. A screen should feel like a well-calibrated instrument: quiet at rest, explicit under attention, and trustworthy when data changes.
 
-**Key Characteristics:**
+This system replaces the incumbent pine-and-evergreen identity. Legacy prototype files remain as design evidence only and are not production authority. The production source of truth is `frontend/src/styles/tokens.css`, followed by `frontend/src/styles/index.css`.
 
-- Fixed pine-green navigation rail (236px) against a mineral canvas (#f2f4f1)
-- White instrument panels with thin grey-green borders and an 8px radius
-- Evergreen primary actions (#247a64) with copper estimation accents (#d0742d)
-- Compact Chinese operations typography, tabular metrics, and monospaced identifiers
-- Low ambient shadows and tonal state surfaces instead of heavy elevation
-- Responsive collapse to a drawer navigation at 900px and compact grids at 640px
+The system is applied across all production routes. Shared tokens and components establish one language; individual pages retain task-specific information organization rather than sharing one rigid template.
+
+**Key Characteristics**
+
+- 216px graphite navigation rail and 64px topbar
+- Fog-grey canvas `#e3e5e4`, work surface `#f0f1f0`, raised surface `#f7f8f7`, white overlay `#ffffff`
+- Neutral graphite action and active states; no green or blue brand colour
+- Red only for critical risk, amber only for warnings, copper only for estimates and predictions
+- Manrope for UI, Barlow Semi Condensed for instrument numerals, IBM Plex Mono for identifiers and time
+- Border-first grouping, minimal depth, no decorative gradients, glow, glass, or surface shadows
+- WCAG AA text contrast with tabular numerals and non-colour status labels
 
 ## Colors
 
-The palette is a restrained mineral-and-evergreen system with copper reserved for estimation and attention; semantic red, amber, and verdant are used as status signals rather than decoration.
+### Neutral Foundation
 
-### Primary
+- **Canvas** `#e3e5e4`: application background and the field behind open telemetry.
+- **Subtle Canvas** `#e8eae9`: topbar, table headers, inset groups, and quiet tonal separation.
+- **Work Surface** `#f0f1f0`: panels, data regions, instruments on light ground, and primary work areas.
+- **Raised Surface** `#f7f8f7`: metric tiles, mobile records, and secondary information inside a work surface.
+- **Overlay** `#ffffff`: dialogs, drawers, dropdowns, inputs, tooltips, and floating layers.
+- **Graphite Rail** `#202323`: navigation shell and avatar/action structure.
+- **Instrument Surface** `#1e2121`: dark telemetry/scope regions.
+- **Raised Graphite** `#292d2c`: controls and brand marks on dark structure.
 
-- **Evergreen Action** (#247a64): primary buttons, active navigation accents, positive health emphasis, chart series, focus states, and selected device borders.
-- **Deep Evergreen** (#185545): hover and pressed depth for primary actions and strong evergreen text on soft evergreen surfaces.
-- **Soft Evergreen** (#e7f2ee): icon wells, model badges, selected rows, avatar backgrounds, and low-emphasis positive surfaces.
+### Text and Lines
 
-### Secondary
+- **Primary Ink** `#232625`: headings, primary data, table titles, and action labels.
+- **Secondary Ink** `#4d5552`: form labels, body copy in dense areas, and secondary values.
+- **Muted Ink** `#59615e`: metadata, descriptions, and timestamps.
+- **Faint Ink** `#77807c`: low-priority annotations that still carry readable text.
+- **Disabled Ink** `#7f8884`: disabled controls only; never used for active information.
+- **Border** `#d3d7d5`: default one-pixel enclosure and dividers.
+- **Strong Border** `#c2c8c5`: emphasized structure and compact controls.
+- **Dark Border** `#394240`: outline around dark instrument surfaces.
 
-- **Estimate Copper** (#d0742d): RUL emphasis, estimation panels, secondary chart series, and attention accents; never used as a general page background.
-- **Soft Copper** (#fbefe5): prediction number panels and copper-tinted state surfaces.
+### Interaction
 
-### Tertiary
+- **Action** `#505855`: primary button, active pagination, and the neutral default operation colour.
+- **Action Hover** `#3b423f`; **Action Active** `#303735`.
+- **Action Soft** `#e2e5e3`: selected tonal backgrounds where a neutral fill is required.
+- **Hover Surface** `#e5e8e6`; **Selected Surface** `#dfe4e1`.
+- **Disabled Surface** `#e4e7e5`; **Disabled Border** `#cfd4d1`.
+- **Focus** `#505855` on light surfaces, `#d4d9d6` on dark surfaces; focus uses a 2px outline with 2px offset.
+- **Mask** `rgb(24 27 26 / 46%)`: modal and drawer backdrop.
 
-- **Danger Signal** (#c4423a): critical alarms, fault indicators, destructive actions, and the SOH life-end warning line.
-- **Danger Wash** (#fbeceb): critical icon wells and danger-tinted backgrounds.
-- **Warning Amber** (#bd7a16): general warnings, maintenance state, high-priority work, and medium-health ranking bars.
-- **Warning Wash** (#fbf2e2): warning icon wells and attention backgrounds.
-- **Success Verdant** (#27865d): online state, resolved status, success feedback, and healthy ranking indicators.
+### Semantic Signals
 
-### Neutral
+- **Critical Red** `#b9413d`, soft `#f1dfdd`, ink `#98312e`: fault, severe alarm, destructive action, and critical threshold.
+- **Warning Amber** `#a86917`, soft `#f1e7d4`, ink `#7b5015`: warning, pending, maintenance, and degraded attention.
+- **Estimate Copper** `#bd6a36`, soft `#efe2d7`, ink `#8f4d25`: RUL, fitted trend, prediction, model estimate, and uncertainty.
 
-- **Mineral Canvas** (#f2f4f1): application page background behind all working surfaces.
-- **Instrument White** (#ffffff): panels, tiles, dialogs, drawers, tables, inputs, and the login form field.
-- **Soft Field** (#f8faf8): panel inner tiles, table-row hover, summaries, and quiet section backgrounds.
-- **Forest Ink** (#172420): primary text, headings, metric values, and the ECharts dark tooltip fill.
-- **Regular Ink** (#42524c): form labels and secondary body copy inside Element Plus controls.
-- **Muted Sage** (#66756f): descriptions, labels, captions, timestamps, and metadata.
-- **Mist Border** (#dde5df): panel borders, dividers, and table rules.
-- **Strong Mist** (#c9d5cc): slightly stronger structural outlines and secondary borders.
-- **Pine Rail** (#16362f): fixed sidebar background.
-- **Active Pine** (#2b6356): active navigation item fill.
+No other decorative accent colour is part of the system.
 
-### Named Rules
+### State Rules
 
-**The Evergreen Action Rule.** Evergreen (#247a64) is the default signal for primary action, active navigation, and healthy emphasis; copper (#d0742d) must not replace it as the general action color.
+**The Neutral Structure Rule.** Green and blue are not brand colours, primary action colours, or default normal-state colours. Structure and ordinary interaction are graphite, fog grey, porcelain, and white.
 
-**The Copper Estimate Rule.** Copper is a targeted signal for estimation, predictions, or secondary attention; keep it to text, rules, chart series, and small tonic panels rather than large surfaces.
+**The Risk-Only Chromatic Rule.** Chromatic colour is reserved for meaning: red for critical risk, amber for warnings, copper for estimates. A normal state must not borrow a risk colour.
+
+**The Non-Colour Status Rule.** Online/normal, offline, unknown, processing, resolved, and ignored states always pair tone with a visible text label and/or icon or pattern. Similar neutral tones are never the only distinction.
+
+### Chart Encoding
+
+- On dark instrument surfaces: SOC uses a high-luminance porcelain solid line; monitored SOH uses a mid-grey dashed line with a hollow/dotted endpoint.
+- In light chart environments: primary series use graphite, secondary series use neutral grey, and the same neutral roles remain stable.
+- Threshold lines remain critical red dashed. Threshold labels may use a dark/light neutral halo for contrast, never a glow.
+- Estimation and fitted RUL remain copper dashed; measured curves remain neutral graphite.
+- Series identity always includes legend text, line style, or marker shape in addition to tone.
 
 ## Typography
 
-**Display / Body / Label-Mono Fonts:** `"Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif` for interface copy, with `"Cascadia Mono", "SFMono-Regular", Consolas, monospace` for identifiers and compact technical labels.
+### Roles
 
-The type system is compact and operational. Chinese headings are bold and direct, body text stays at 14px for dense scanning, and numeric metrics carry tabular figures so changing values do not shift layout. Tracking is zero throughout; hierarchy comes from size, weight, color, and spacing rather than condensed or decorative letterforms.
+- **UI — Manrope** with Microsoft YaHei UI, PingFang SC, and Noto Sans SC fallbacks: navigation, headings, body, forms, buttons, and prose.
+- **Instrument Data — Barlow Semi Condensed**: KPI values, SOC/SOH readings, power, capacity, percentages, and large table metrics.
+- **Engineering Identifiers — IBM Plex Mono**: device codes, times, sample coordinates, model equations, and compact technical labels.
+
+Fonts are self-hosted in `frontend/src/assets/fonts/`. Do not substitute a new display face without a compatibility or licensing reason.
 
 ### Hierarchy
 
-- **Display** (700, 40px / 1.25, tracking 0): login statement only; drops to 30px at 900px.
-- **Headline** (700, 21px / 1.35, tracking 0): page-intro headings and major page framing.
-- **Title** (700, 15px / 1.4, tracking 0): panel titles, card headings, and compact section labels; topbar and device-detail headings scale to 18px where hierarchy requires it.
-- **Body** (400, 14px / 1.55, tracking 0): base application copy, forms, descriptions, and table cells.
-- **Label** (600, 12px / 1.4, tracking 0): field labels, metadata, eyebrow text, table headers, and compact status labels.
-- **Metric** (700, 24px / 1.25, tabular figures): dashboard counters, KPI values, prediction numbers, and health percentages; compact tiles may use 19–21px and large focal values 25px.
-- **Mono** (400, 12px / 1.5, tabular figures): station codes, device codes, order numbers, fit equations, and technical identifiers.
+- **Page Heading** 24px Barlow Semi Condensed 620, line-height 1.35.
+- **Topbar Title** 22px Barlow Semi Condensed 620.
+- **Panel / Section Title** 15px Manrope 650.
+- **Body** 14px Manrope 400, line-height 1.5.
+- **Supporting Copy** 13px; **Metadata/Label** 12px; **Compact technical label** 11px minimum.
+- **Primary Instrument Reading** 41px; **Secondary reading** 31px; **Tertiary reading** 25px; **Compact metric tile** 24px.
+- Keep letter-spacing at zero. Use size, weight, tone, and spacing for hierarchy rather than heavy bold everywhere.
 
-**The Quiet Numerals Rule.** Metrics, IDs, equations, and times use tabular numerals or monospaced figures with zero tracking so values remain aligned while data refreshes.
+**The Quiet Numerals Rule.** Every changing value, unit, table number, coordinate, and timestamp uses `tabular-nums lining-nums` and explicit `tnum`/`lnum` feature settings. Units sit beside the value with a 4–6px gap and one readable size step lower.
 
 ## Layout
 
-The application uses a fixed-width working frame rather than a centered marketing layout. A 236px sidebar is fixed to the left; the main shell takes `calc(100% - 236px)` with a 72px margin-left offset. A sticky 72px topbar spans the main shell, and page content uses 24px top, 28px horizontal, and 36px bottom padding inside a 1600px maximum-width canvas.
+### Shell
 
-Content is organized on a 2–18px spacing rhythm, most often 8px, 10px, 12px, 14px, 16px, 18px, and 20px between related controls or cards. Major sections use 16px gaps, page headers use 20px bottom spacing, and dividers are 1px Mist Border rules.
+- Fixed sidebar: 216px, graphite `#202323`, 64px brand area.
+- Sticky topbar: 64px, canvas background with a one-pixel bottom border; no backdrop blur.
+- Main shell width: `calc(100% - 216px)`.
+- Page content: 20px top, 28px horizontal, 34px bottom; content max width 1600px.
+- At 900px the sidebar is replaced by the existing mobile drawer; topbar compact status and 44px controls remain visible.
+- At 640px page gutters become 12px and primary controls reach a 44px touch height.
 
-Dashboard statistics use six equal columns above 1350px, three columns at 1350px and below, and two columns at 640px and below. The dashboard's main analysis grid uses `1.55fr / 0.85fr` and collapses to one column at 1100px. Monitoring uses a 330px device rail beside the chart workspace, collapsing at 1050px; its metric cards run six across above 1420px, three across below 1420px, and two across below 640px. Assessment uses `1.22fr / 0.78fr` and collapses at 1100px.
+### Spacing Scale
 
-At 900px the sidebar is hidden and replaced by a 256px left drawer; page padding becomes 18px top, 16px horizontal, and 28px bottom. At 640px filter inputs and selects become full width, detail grids collapse to one column, and page actions wrap left. The login frame uses a `1.05fr / 0.95fr` split above 900px, stacks at 900px, and removes the outer radius and border at 520px.
+Use 4px base steps: `4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48`.
+
+- Related controls: 8–12px.
+- Panel body cadence: 16–20px.
+- Between panels: 16–24px.
+- Page intro to content: 20px.
+- More space above a heading than below it; do not scatter arbitrary local gaps.
+
+### Content Width and Density
+
+- Keep dense tables at a maximum readable content width of 1600px.
+- Table header and controls use 12px labels; body rows use 13–14px copy and a 54px standard row rhythm.
+- Avoid forcing every business page into the same card grid. Shared tokens and components do not prescribe one page template.
 
 ## Elevation & Depth
 
-The system is border-first and only lightly lifted. Panels sit directly on the mineral canvas with a 1px Mist Border outline; the ambient shadow is deliberately faint, so density and table scanability dominate.
+**The Surface-Contrast Rule.** Hierarchy comes from canvas, work surface, raised surface, and overlay contrast plus one-pixel borders. Ordinary panels use no shadow.
 
-**Shadow Vocabulary**
+### Shadow Vocabulary
 
-- **Ambient Panel** (`0 1px 2px rgba(19, 44, 37, 0.04), 0 8px 24px rgba(19, 44, 37, 0.04)`): surface panels, statistic cards, and clickable summary cards.
-- **Login Frame** (`0 24px 70px rgba(23, 59, 52, 0.13)`): the single larger elevation on the authentication screen.
-- **Live Pulse** (`0 0 0 3px rgba(42, 155, 104, 0.13)`): the small semantic halo around the running simulation dot.
+- **Surface** `none`: all panels, cards, tables, metric tiles, and login infrastructure.
+- **Dropdown** `0 10px 28px rgb(24 27 26 / 14%)`: menus, select popovers, and transient pickers.
+- **Overlay** `0 16px 40px rgb(24 27 26 / 16%), 0 2px 8px rgb(24 27 26 / 8%)`: dialog, drawer, message box.
 
-The sticky topbar uses a translucent white surface (`rgba(255, 255, 255, 0.94)`) with a 10px backdrop blur, but body panels remain opaque. Selected and hazardous states are communicated through tonal fills and 2–3px accent borders rather than additional drop shadows.
-
-**The Border-First Depth Rule.** Use a 1px Mist Border and white-on-mineral contrast to establish layers first; add the Ambient Panel shadow only for primary working surfaces, never as a substitute for clear grouping.
+No glow, coloured halo, glass blur, inner ambient shadow, or gradient depth is allowed.
 
 ## Shapes
 
-The geometric language is squared-off and instrument-like, with small radii that keep dense operational layouts crisp.
-
-- **4px**: ranking bars, progress tracks, and compact status strips.
-- **5px**: model badges and small inline markers.
-- **6px**: buttons, navigation items, menu rows, inputs, selects, demo-account tiles, alert banners, and RUL notification panels.
-- **7px**: icon wells, inner metric tiles, device-list rows, report metric tiles, and order detail headers.
-- **8px**: surface panels, KPI cards, metric tiles, dialogs, login frame, brand mark, and avatar buttons.
-- **50%**: dots, status pulses, and circular progress rings.
-
-Borders are consistently 1px, except for 2px top accents on monitoring metric cards and 3px left semantic rails on summary cards, RUL estimates, order headers, and alert callouts. The login brand panel adds one 44%-wide, 5px copper bar along its bottom edge. Do not round panels beyond 8px.
+- **4px**: tags, small utility buttons, compact indicators.
+- **6px**: inputs, selects, buttons, pagination items.
+- **8px**: panels, tables, dialogs, mobile records, metric tiles.
+- **10px**: large modal/drawer containers where the component library supports it.
+- **12px**: reserved for future hero instrument surfaces or exceptional large work surfaces.
+- **999px**: pills, switches, progress tracks, and circular markers.
+- Borders are 1px. Do not add thick decorative side rails to cards. A semantic rule may be full-width and purposeful, such as a chart threshold.
 
 ## Components
 
+### App Shell and Navigation
+
+Graphite rail with neutral outlined icons, 40px rows, 8px radius. Hover uses a white tonal wash; active uses a slightly stronger tonal surface and inset neutral outline. No filled green active item.
+
 ### Buttons
 
-Element Plus buttons carry the action hierarchy. Primary buttons use Evergreen Action (#247a64) with white text, 500 weight, and 6px radius; hover deepens to #185545. Plain buttons keep a white fill with an evergreen label and border, switching to soft evergreen on hover. Danger and warning actions use the semantic red and amber roles. Icon-only controls use 32–36px square footprints with 6px radius.
+Primary buttons use neutral action `#505855` with white text. Secondary/plain buttons use overlay with neutral border. Warning, danger, and estimate colours never serve as general-purpose button styles. Disabled controls use disabled surface, border, and ink without lowering opacity to unreadable levels.
 
-### Inputs and Selects
+### Inputs, Selects, Text Areas
 
-Inputs and selects are white, 32px-high Element Plus controls with 6px radius, 1px strong mist borders, regular-ink labels, and evergreen focus rings. Filter-bar inputs are 190px wide by default and keyword search inputs 230px wide. On screens at or below 640px they expand to 100% width. Validation errors use Danger Signal (#c4423a), while disabled controls stay visibly quieter without losing their label.
+32px default height on desktop, 44px on mobile. Overlay background, one-pixel border, 6px radius. Hover changes the border, focus uses a neutral ring, and disabled uses the disabled surface tokens. Placeholders remain readable and never replace persistent labels.
 
-### Surface Panels
+### Tables and Pagination
 
-`surface-panel` is the primary grouping primitive: white fill, 1px #dde5df border, 8px radius, and Ambient Panel shadow. Panel heads have a 56px minimum height, 14px/18px padding, a 15px bold title, a 12px muted subtitle, and a 1px bottom divider. Panel bodies use 18px padding; tables and filter bars opt into flush edges.
+Tables sit directly on the work surface with a subtle `#e8eae9` header, one-pixel neutral rules, and transparent body rows. Row hover is `#edf0ee`; selected/current row is `#dfe4e1`. Numbers use instrument or mono roles. Pagination uses neutral active surface; no green active page.
 
-### Filter Bars and Toolbars
+### Tags and Status
 
-Filter bars are horizontal wrapping rows with 10px gaps and 14px/18px padding above a 1px divider. Controls retain stable widths between 180px and 230px on desktop. Monitoring and assessment toolbars are white surface panels with 12px/16px padding, a left filter group, and a right action group; at 640px they stack vertically.
+Tags always include text. Primary/success/info tags are neutral families; warning tags use amber; danger tags use critical red. Online status is neutral with the text “在线”; offline uses “离线” and a hollow/quieter indicator where a dot is present; unknown uses “未知” and an explicit neutral unknown marker. Colour alone is insufficient.
 
-### KPI Tiles and Metric Cards
+### Dialogs, Drawers, Menus and Messages
 
-Dashboard stat cards combine a 38px rounded-7px icon well, a 12px muted label, and a 24px bold tabular value on white with 8px radius. Monitoring metric cards use a 2px evergreen top edge, 13px/12px padding, a 21px bold value, and a 10–11px note; danger state changes the top edge to red and the fill to #fffafa. Shared detail metrics use `metric-grid` with `auto-fit, minmax(150px, 1fr)` and 12px gaps.
+Overlay surfaces are white with neutral 1px borders and the overlay shadow. Headers and footers use neutral dividers. Drawers reuse overlay surface except the mobile navigation drawer, which uses graphite and porcelain text. Masks use the neutral dark mask token.
 
-### Navigation and Topbar
+### Query, Error, Empty, Loading and Stale States
 
-The dark Pine Rail (#16362f) is 236px wide and begins with a 72px brand block containing a 36px copper icon tile. Menu items are 42px high, 6px radius, and muted sage by default; hover uses a 7% white wash and active state fills with #2b6356 and white 600-weight text. Submenus remain transparent. The mobile rail opens in a 256px drawer. The topbar repeats the 72px height with a section eyebrow, 18px page title, live simulation indicator, date, and user chip.
-
-### Data Tables and Pagination
-
-Tables use Element Plus structure restyled to the system: 1px Mist Border rules, #f7f9f7 header fill, #50625b 600-weight header text, #f7faf8 row hover, and Forest Ink body text. Primary cells combine a bold title with a 12px muted subtitle or monospaced code. Pagination is right-aligned in a 14px/18px footer separated by a 1px top border.
-
-### Status Tags and Semantic Callouts
-
-Alarm levels, alarm states, work-order states, priorities, and device health use Element Plus tags in light, plain, or dark variants. Text always accompanies color. Alert banners use a 3px left rail with a low-chroma wash: #faf6ee for warning, #fdf2f1 for critical, and evergreen/copper washes for selection or estimates.
-
-### Monitoring Device Rail and Metric Workspace
-
-Device rows are 12px-padded, 7px-radius buttons on transparent ground; hover is #f6f9f7 and the selected row uses #edf6f2 with a #a9cdc1 border. Each row shows name, monospaced code, status tag, station, 11px SOC/SOH/temperature metrics, and a 4px SOC track (#dce8e1 track, #2b8c6d fill). The right workspace pairs a device header, six metric cards, and an ECharts line panel with a compact radio-button metric switcher.
-
-### Assessment SOH Ring and RUL Estimate
-
-The assessment feature uses a 142px circular progress ring with 10px stroke inside a white report panel, paired with a 2×2 grid of #f8faf8 metric tiles. RUL figures sit in Soft Copper (#fbefe5) blocks with a 3px copper left rail and 25px tabular numbers. The history chart uses Evergreen for capacity-calculated SOH, dashed copper for the fitted estimate, and dashed Danger Signal at the 80% life threshold.
-
-### Login Frame
-
-The login screen is a 1120px-maximum, 650px-minimum split frame with an 8px radius and the larger Login Frame shadow. Its left brand panel is #173b34 overlaid with a 42px fine grid, white text, and a 44%-wide copper bottom rule; the right panel is white with a 370px maximum form width. Decorative signal lists disappear at 900px, and the frame becomes full-bleed at 520px.
+- Retain existing `useQueryState` request sequencing and stale-data preservation.
+- `QueryStateBanner` uses a full critical border, critical-soft background, neutral text, and a retry action; no decorative side rail.
+- `DetailErrorState` uses a neutral critical icon well and retry action.
+- Loading keeps `v-loading`, explicit labels, and `aria-busy`.
+- Empty states remain on a work surface with muted text and a real next action where available.
 
 ### Charts
 
-ECharts owns the data-visualization layer. Lines are thin (1.6–2.2px), markers are small or hidden, grids are #edf1ee, axes are #d7e0da with muted labels, and area fills use 9–11% opacity evergreen, copper, or teal. Tooltips use Forest Ink (#17342d) with white text. Animation is restrained to 350–500ms. Status thresholds are always dashed semantic lines with a readable label.
+`LineChart` accepts the incumbent ECharts option API and passes it through `withNeutralChartTheme` in `frontend/src/utils/chartTheme.js`. Dashboard, Monitoring, History and Assessment share neutral axes, grids, legends, tooltip styling and engineering fonts. SOC/primary measurements use graphite or porcelain; monitored SOH uses lower-luminance dashed encoding; threshold lines remain critical red; fitted RUL remains copper dashed. Visual encodings never alter the underlying metric meaning.
+
+### Business Page Applications
+
+- **Dashboard:** role-aware brief and metric order; fault/pending risk cards are semantic only when their values are greater than zero; recent alarms occupy the first-view primary grid; healthy ranking uses an 80–100 local scale.
+- **Monitoring:** instrument readings use Barlow Semi Condensed; six readings form a 3×2 grid at standard desktop widths; active devices and SOC tracks are neutral; device/status/error logic remains unchanged.
+- **Alarms:** summary cards are neutral until a real pending/warning/critical count exists; severity tags remain red/amber; detail and handling callouts use full semantic borders.
+- **Devices:** neutral status families; normal/offline/fault/maintenance remain explicit through text; responsive record cards preserve operational actions.
+- **History:** neutral filter strip and mono metadata; chart and data tables use the shared neutral theme and tabular numerals.
+- **Assessment:** capacity-assessed SOH is graphite; RUL and fitted trend are copper; threshold and critical risk are red; prediction card stays visually separate from measured health data.
+- **Orders:** priority/status semantics remain; record form and order header use neutral raised surfaces with full borders.
+- **Users:** role tags are neutral classification labels, not risk colours; destructive actions remain red.
+- **Login:** graphite instrument panel and porcelain form surface; no legacy pine/copper decoration or gradient grid.
+
+### Icons
+
+Use Element Plus Icons only. Default UI size is 16–18px; topbar/navigation icons use consistent outline scale. Colour follows text/interaction tokens. No emoji, Unicode pictograms, or mixed icon families.
 
 ## Do's and Don'ts
 
-### Do:
+### Do
 
-- **Do** place white panels directly on the mineral canvas (#f2f4f1) with a 1px #dde5df border and 8px radius.
-- **Do** reserve #247a64 for primary actions, active navigation, healthy emphasis, and positive data series.
-- **Do** use #d0742d and #fbefe5 only for estimates, RUL emphasis, or targeted secondary attention.
-- **Do** keep letter spacing at 0 and use tabular figures for every changing metric, percentage, and identifier.
-- **Do** keep controls at 6px radius, inner tiles at 7px, panels at 8px, and progress bars at 4px.
-- **Do** accompany semantic color with a text label or icon so status is never communicated by color alone.
-- **Do** collapse multi-column grids, filter bars, and detail layouts at the established 1100px, 900px, and 640px breakpoints.
+- **Do** use `frontend/src/styles/tokens.css` for all new production styling.
+- **Do** build hierarchy with surface tone, spacing, typography, alignment, and one-pixel structure.
+- **Do** use neutral graphite for primary actions, active navigation, pagination, and ordinary focus.
+- **Do** reserve red, amber, and copper for risk, warning, and prediction respectively.
+- **Do** show a text label with every status and threshold.
+- **Do** use tabular instrument numerals for changing measurements and mono for identifiers/times.
+- **Do** keep touch targets and form controls at 44px on mobile.
+- **Do** preserve stale-data messaging and retry behaviour during failures.
 
-### Don't:
+### Don't
 
-- **Don't** use decorative gradient orbs, bokeh blobs, floating glass cards, or purple-blue neon palettes in the working console.
-- **Don't** exceed an 8px radius on panels, cards, dialogs, or the login frame.
-- **Don't** use display-scale type inside dense panels; 40px display type belongs to the login statement, while operational pages stay at 21px headings or below.
-- **Don't** introduce negative letter spacing or viewport-scaled font sizes.
-- **Don't** stack heavy shadows; beyond the defined Ambient Panel, Login Frame, and Live Pulse shadows, use borders and tonal fills for separation.
-- **Don't** use red, amber, or copper as large decorative page backgrounds; keep them as signal surfaces.
-- **Don't** present monitoring SOH and capacity-assessed SOH under the same unqualified “SOH” label in charts or KPI copy.
-- **Don't** turn first-phase operational screens into marketing-style hero compositions.
+- **Don't** introduce green or blue as a brand, action, or normal-state colour.
+- **Don't** use gradients, glows, neon, glassmorphism, decorative blur, or shadowed white cards.
+- **Don't** add decorative chromatic decoration to normal states.
+- **Don't** put every region inside the same rounded white card.
+- **Don't** use `!important` to fight component-library styles; override through Element Plus variables and scoped selectors.
+- **Don't** encode SOC, SOH, normal, offline, or unknown status through hue alone.
+- **Don't** change business data, API contracts, permissions, or calculation logic for visual consistency.
+- **Don't** use display-scale typography inside dense operational panels.
+- **Don't** treat prototype files as production CSS; they document direction only.

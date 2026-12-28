@@ -246,7 +246,7 @@ PENDING → PROCESSING → COMPLETED
 
 - `COMPLETED`、`CANCELLED` 为终态；完成工单时记录完成时间，关联告警自动关闭为 `RESOLVED`。
 - 重要操作使用事务，并自动写入 `maintenance_record` 时间线。
-- 运维人员只能操作未分配或分配给自己的工单；管理员可操作全部工单。
+- 管理员可分配、重新分配并管理全部工单；运维人员只能先领取未分配工单或处理已分配给自己的工单，不能处理或改派他人已分配工单；工单处理人仅允许启用状态的运维人员。
 
 ### 6. 首页仪表盘
 
@@ -383,19 +383,22 @@ cd backend
 
 测试使用独立数据库 `dess_lms_test`，不会写入演示库 `dess_lms`。需保证本机 MySQL 可用且默认账号能创建该库。
 
-当前包含 14 个测试：
+当前包含 16 个后端测试：
 
 - `SohCalculatorTest`：容量比计算、精度与非法容量；
 - `RulPredictorTest`：正常线性衰减、数据不足、无衰减、低相关、范围过大、已达寿命终点；
 - `SimulatedDataCollectorTest`：SOC 上下限充放电方向切换与高温异常注入；
-- `BusinessFlowIntegrationTest`：通过真实 HTTP 接口验证登录、电站/设备 CRUD、模拟采集、历史查询、异常注入、告警去重与处理、工单状态闭环、SOH/RUL 评估、仪表盘、逻辑删除与角色越权。
+- `BusinessFlowIntegrationTest`：通过真实 HTTP 接口验证登录、电站/设备 CRUD、模拟采集、完整时间窗口历史查询、异常注入、告警去重与处理、工单领取/分配/处置权限、并发领取原子性、工单状态闭环、SOH/RUL 评估、仪表盘、逻辑删除与角色越权。
 
 前端验证命令：
 
 ```powershell
 cd frontend
+npm test
 npm run build
 ```
+
+前端 `npm test` 使用 Node 内置测试运行器，覆盖混合采样频率的缺口判断和查询状态请求序号，不新增测试框架依赖。
 
 ## 后续扩展方向
 

@@ -1,0 +1,793 @@
+:root {
+  --canvas: #e3e5e4;
+  --canvas-cool: #e8eae9;
+  --work: #f0f1f0;
+  --overlay: #ffffff;
+  --rail: #202323;
+  --rail-raised: #292d2c;
+  --scope: #1e2121;
+  --scope-raised: #292d2c;
+  --ink: #232625;
+  --ink-soft: #4d5452;
+  --ink-muted: #59615e;
+  --ink-faint: #77807c;
+  --stroke: #d3d7d5;
+  --stroke-strong: #c2c8c5;
+  --stroke-dark: #303737;
+  --primary: #505855;
+  --primary-deep: #3b423f;
+  --primary-bright: #c9cecb;
+  --primary-soft: #e2e5e3;
+  --copper: #bd6a36;
+  --copper-ink: #8f4d25;
+  --copper-soft: #efe2d7;
+  --amber: #a86917;
+  --amber-bright: #edb45c;
+  --amber-soft: #f1e7d4;
+  --danger: #b9413d;
+  --danger-ink: #98312e;
+  --danger-soft: #f1dfdd;
+}
+
+::selection {
+  background: #cbd0cd;
+  color: #232625;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #acb3b0;
+  background-clip: padding-box;
+}
+
+:focus-visible {
+  outline-color: #505855;
+}
+
+.rail :focus-visible,
+.scope-panel :focus-visible {
+  outline-color: #d4d9d6;
+}
+
+/* Layered graphite shell: neutral structure, no colour-coded identity. */
+.brand-mark {
+  border-color: rgb(201 206 203 / 25%);
+  background: #2b3230;
+  color: #d0d5d2;
+}
+
+.brand-mark .brand-pulse {
+  stroke: #d7dbd9;
+}
+
+.brand-copy strong {
+  color: #f0f2f1;
+}
+
+.brand-copy small,
+.rail-environment span {
+  color: #8f9694;
+}
+
+.nav-group-label {
+  color: #8a918f;
+}
+
+.nav-item {
+  color: #a8aeac;
+}
+
+.nav-item:hover {
+  background: rgb(255 255 255 / 5%);
+  color: #eef0ef;
+}
+
+.nav-item.is-active {
+  background: rgb(255 255 255 / 6.5%);
+  color: #f5f6f5;
+  box-shadow: inset 0 0 0 1px rgb(214 220 217 / 12%);
+}
+
+.nav-item.is-active svg {
+  color: #d5dad7;
+}
+
+.nav-signal {
+  background: #d5dad7;
+  box-shadow: 0 0 0 3px rgb(213 218 215 / 10%);
+}
+
+.rail-foot {
+  background: #1b1f1f;
+}
+
+.rail-env-dot {
+  background: #c9cecb;
+  box-shadow: 0 0 0 4px rgb(201 206 203 / 10%);
+}
+
+.rail-environment strong {
+  color: #d7dbd9;
+}
+
+.avatar {
+  background: #2c3432;
+  color: #f0f2f1;
+}
+
+.user-copy strong {
+  color: #27302d;
+}
+
+.live-chip {
+  border-color: #ced4d1;
+  background: #f1f3f2;
+  color: #4d5652;
+}
+
+.live-dot,
+.live-dot::after,
+.status-running,
+.foot-dot {
+  background: var(--primary);
+}
+
+.live-cycle {
+  border-left-color: #ced4d1;
+  color: #5b6560;
+}
+
+.icon-button {
+  color: #5b6460;
+}
+
+.icon-button:hover {
+  border-color: #ced4d1;
+  background: #edf0ee;
+  color: var(--ink);
+}
+
+.user-chip:hover {
+  background: #dde1df;
+}
+
+/* Neutral fog and porcelain: hierarchy comes from value, not hue. */
+.telemetry-label {
+  color: #505a56;
+}
+
+.telemetry-main span,
+.telemetry-caption {
+  color: #4f5955;
+}
+
+.telemetry-note {
+  color: #55605c;
+}
+
+.availability-meter i {
+  background: #c3cac7;
+}
+
+.availability-meter .is-online {
+  background: #58615e;
+}
+
+.availability-meter .is-muted {
+  background: #abb2af;
+}
+
+.linear-scale {
+  background: #c9d0cd;
+}
+
+.linear-scale-fill {
+  background: #58615e;
+}
+
+.ink-online {
+  color: #58615e !important;
+}
+
+/* Shared neutral instrument surface. */
+.scope-panel {
+  border-color: #303737;
+  background: var(--scope);
+  color: #eceeed;
+}
+
+.scope-head h2 {
+  color: #f3f4f3;
+}
+
+.scope-head p {
+  color: #969e9b;
+}
+
+.device-selector {
+  border-color: #394242;
+  background: rgb(255 255 255 / 3%);
+}
+
+.device-selector strong {
+  color: #f0f2f1;
+}
+
+.device-selector small {
+  color: #969e9b;
+}
+
+.device-selector > svg {
+  stroke: #8f9894;
+}
+
+.scope-readouts {
+  border-top-color: #303737;
+}
+
+.scope-readout > span {
+  color: #919a96;
+}
+
+.scope-readout strong {
+  color: #eff1f0;
+}
+
+.scope-readout strong small {
+  color: #a0a7a4;
+}
+
+.scope-readout em {
+  color: #919a96;
+}
+
+.scope-readout.is-primary strong {
+  color: #d2d7d4;
+}
+
+.scope-legend {
+  color: #9aa29f;
+}
+
+.legend-soc {
+  height: 2px;
+  border-radius: 999px;
+  background: #dfe2e0;
+}
+
+.legend-soh {
+  height: 0;
+  border-top: 1.5px dashed #a1aaa6;
+  border-radius: 0;
+  background: transparent;
+}
+
+.legend-threshold {
+  border-top-color: #ff7c74;
+}
+
+.trend-chart .grid-line {
+  stroke: #303737;
+}
+
+.trend-chart .track-divider {
+  stroke: #3c4442;
+}
+
+.trend-chart .chart-text {
+  fill: #929b97;
+}
+
+.trend-chart .track-label {
+  fill: #adb5b1;
+}
+
+.trend-chart .soc-area {
+  fill: rgb(208 214 210 / 7%);
+}
+
+.trend-chart .soc-line {
+  stroke: #dfe3e0;
+}
+
+.trend-chart .soh-line {
+  stroke: #a2aba7;
+  stroke-dasharray: 6 5;
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+.trend-chart .end-point.soc {
+  fill: #eef1ef;
+  stroke: #f5f6f5;
+}
+
+.trend-chart .end-point.soh {
+  fill: var(--scope);
+  stroke: #aab3af;
+  stroke-dasharray: 2 1.5;
+}
+
+.trend-chart .end-pulse {
+  stroke: #cfd5d2;
+}
+
+.trend-chart .crosshair-line {
+  stroke: #aab2af;
+}
+
+.trend-chart circle[fill="#56d1a5"] {
+  fill: #e1e4e2 !important;
+}
+
+.trend-chart circle[fill="#7dd3c7"] {
+  fill: #a2aba7 !important;
+}
+
+.trend-chart .crosshair-dot[fill="#7dd3c7"] {
+  stroke-dasharray: 2 1.5;
+}
+
+.chart-tooltip {
+  border-color: #d4d9d6;
+  background: #ffffff;
+}
+
+.tooltip-row i[style*="background:#56d1a5"] {
+  background: #5e6663 !important;
+}
+
+.tooltip-row i[style*="background:#7dd3c7"] {
+  background: #a5ada9 !important;
+}
+
+.trend-figure figcaption {
+  border-top-color: #303737;
+  color: #929b97;
+}
+
+.trend-figure figcaption span:first-child {
+  color: #adb5b1;
+}
+
+/* Neutral active states: value, outline, and typography carry interaction hierarchy. */
+.section-head h2,
+.open-head h2 {
+  color: var(--ink);
+}
+
+.queue-total {
+  color: #252d2a;
+}
+
+.filter-chip {
+  background: #e5e8e6;
+  color: #56605c;
+}
+
+.filter-chip:hover {
+  background: #dce1de;
+  color: #28312e;
+}
+
+.filter-chip.is-active {
+  background: #242a29;
+  color: #f3f5f4;
+}
+
+.signal-row {
+  border-top-color: #d9dddb;
+}
+
+.signal-row:hover,
+.signal-row:focus-visible {
+  background: #edf0ee;
+}
+
+.signal-row strong {
+  color: #202725;
+}
+
+.signal-message {
+  color: #555f5b;
+}
+
+.signal-time,
+.signal-row-meta {
+  color: #5b6561;
+}
+
+.signal-code {
+  color: #505a56;
+}
+
+.signal-state {
+  border-color: #cfd5d2;
+  background: #eef1ef;
+  color: #56605c;
+}
+
+.signal-row > svg {
+  stroke: #7d8682;
+}
+
+.signal-row:hover > svg {
+  stroke: var(--primary-deep);
+}
+
+.signal-foot {
+  border-top-color: #d9dddb;
+  color: #56605c;
+}
+
+.signal-foot strong {
+  color: #343d39;
+}
+
+.foot-separator {
+  background: #cdd3d0;
+}
+
+.text-link {
+  color: #4c5551;
+}
+
+.text-link.is-dark {
+  color: #434c48;
+}
+
+/* Instrument values remain crisp; SOC and SOH rely on different neutral tones. */
+.snapshot-tag,
+.reading-type {
+  color: #59635f;
+}
+
+.instrument-name {
+  color: #3a4540;
+}
+
+.instrument-number {
+  color: var(--ink);
+}
+
+.instrument-number span {
+  color: #5b6560;
+}
+
+.reading-type.is-live {
+  color: #4f5854;
+}
+
+.reading-type.is-live i {
+  background: var(--primary);
+}
+
+.instrument-ruler {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(10% - 1px),
+      rgb(40 48 45 / 14%) calc(10% - 1px),
+      rgb(40 48 45 / 14%) 10%
+    ),
+    #d5d9d6;
+  background-clip: padding-box;
+}
+
+.instrument-ruler > span {
+  background: #5b6561;
+}
+
+.soh-ruler > span {
+  background: #858d89;
+}
+
+.ruler-marker {
+  background: #252b29;
+}
+
+.instrument-copy {
+  color: #55605c;
+}
+
+.instrument-copy strong {
+  color: #374640;
+}
+
+.health-row:hover {
+  background: rgb(240 241 240 / 74%);
+}
+
+.health-identity strong,
+.station-identity strong {
+  color: #202725;
+}
+
+.health-identity small,
+.station-identity small {
+  color: #68716d;
+}
+
+.health-scale {
+  background: #d5d9d7;
+}
+
+.health-scale span {
+  background: #707975;
+}
+
+.health-value {
+  color: #27302d;
+}
+
+.health-value small {
+  color: #66706c;
+}
+
+.station-identity small {
+  color: #66706c;
+}
+
+.station-state-text {
+  color: #4f5854;
+}
+
+.station-metrics span {
+  color: #66706c;
+}
+
+.station-metrics b {
+  color: #2f3835;
+}
+
+.prototype-note {
+  color: var(--ink-muted);
+}
+
+.prototype-badge {
+  background: #272d2b;
+  color: #f0f2f1;
+}
+
+.toast {
+  border-color: #3e4744;
+  background: #272d2b;
+}
+
+/* ============================================================
+   A3.1 refinement pass — hierarchy, chart legibility, boundaries
+   Colour system, structure, data, and behaviour remain A3.
+   ============================================================ */
+
+/* Stable numeric rhythm across live values, units, tables, and overlays. */
+#lastSync,
+.telemetry-main strong,
+.telemetry-value-line strong,
+.telemetry-fraction,
+.telemetry-note b,
+.scope-readout strong,
+.queue-total,
+.signal-time,
+.chart-tooltip strong,
+.instrument-number,
+.health-value,
+.station-metrics b {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+.queue-total {
+  min-width: 1.35ch;
+  text-align: right;
+}
+
+.signal-time {
+  min-width: 4.25ch;
+  color: #606a66;
+  font-weight: 400;
+  text-align: right;
+}
+
+.signal-row-meta {
+  color: #606a66;
+}
+
+/* Sample time is context, not a third headline inside the scope readout row. */
+.scope-readout strong.is-time {
+  color: #98a19d;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.scope-readout em {
+  color: #8c9692;
+}
+
+/* SOC / SOH remain hue-neutral and are separated further by weight and stroke. */
+.trend-chart .soc-line {
+  stroke: #e7eae8;
+  stroke-width: 2.2;
+}
+
+.trend-chart .soh-line {
+  stroke: #a7b0ac;
+  stroke-width: 1.9;
+  stroke-dasharray: 5 4;
+}
+
+.trend-chart .soc-area {
+  fill: rgb(220 226 222 / 6%);
+}
+
+.trend-chart .chart-text {
+  fill: #9ca5a1;
+}
+
+.trend-chart .track-label {
+  fill: #b3bbb7;
+}
+
+.trend-chart .threshold-line {
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+}
+
+.trend-chart .threshold-text {
+  paint-order: stroke fill;
+  stroke: #1e2121;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.trend-chart .end-point.soc {
+  stroke-width: 2.3;
+}
+
+.trend-chart .end-point.soh {
+  stroke-width: 2.1;
+  stroke-dasharray: 2.2 1.8;
+}
+
+.legend-soc {
+  width: 14px;
+}
+
+.legend-soh {
+  width: 14px;
+  border-top-width: 1.7px;
+}
+
+.chart-tooltip {
+  min-width: 164px;
+  padding: 10px 12px;
+}
+
+.tooltip-time {
+  margin-bottom: 7px;
+}
+
+.tooltip-row strong {
+  min-width: 56px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Precise one-pixel enclosures: clearer boundaries without shadow or extra ornament. */
+.work-surface {
+  border-color: #c9d0cd;
+}
+
+.scope-panel {
+  border-color: #394240;
+}
+
+.telemetry-strip {
+  border-bottom-color: #bdc6c2;
+}
+
+.telemetry-cell + .telemetry-cell {
+  border-left-color: #c0c8c5;
+}
+
+.signal-row,
+.signal-foot {
+  border-top-color: #d4d9d6;
+}
+
+.instrument-grid {
+  border-top-color: #cbd2cf;
+}
+
+.instrument-readout + .instrument-readout {
+  border-left-color: #cbd2cf;
+}
+
+.health-list,
+.station-list {
+  border-top-color: #bdc6c2;
+}
+
+.health-row,
+.station-row {
+  border-bottom-color: #cdd4d1;
+}
+
+/* Desktop hierarchy and spatial rhythm only; mobile keeps A3's responsive geometry. */
+@media (min-width: 641px) {
+  .telemetry-strip {
+    padding: 17px 2px 18px;
+  }
+
+  .telemetry-label {
+    letter-spacing: 0.065em;
+  }
+
+  .telemetry-assets .telemetry-main strong {
+    font-size: 32px;
+  }
+
+  .telemetry-availability .telemetry-value-line strong {
+    font-size: 41px;
+    font-weight: 630;
+    letter-spacing: -0.035em;
+  }
+
+  .telemetry-availability .telemetry-fraction {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .telemetry-health .telemetry-value-line strong {
+    font-size: 37px;
+  }
+
+  .telemetry-signals .telemetry-value-line strong {
+    font-size: 35px;
+  }
+
+  .primary-grid {
+    gap: 18px;
+    margin-top: 17px;
+  }
+
+  .scope-panel {
+    padding: 18px 20px 14px;
+  }
+
+  .scope-readout strong {
+    font-size: 25px;
+    letter-spacing: -0.02em;
+  }
+
+  .scope-readout.is-primary strong {
+    font-size: 31px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  .scope-readout.is-primary strong small {
+    font-size: 12px;
+  }
+
+  .signal-panel {
+    padding: 18px 20px 14px;
+  }
+
+  .queue-total {
+    color: #3e4743;
+    font-size: 27px;
+    font-weight: 550;
+  }
+
+  .instrument-deck {
+    margin-top: 16px;
+    padding: 18px 22px;
+  }
+
+  .lower-grid {
+    margin-top: 26px;
+  }
+}

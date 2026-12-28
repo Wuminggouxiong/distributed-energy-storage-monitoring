@@ -52,7 +52,7 @@ public class MaintenanceOrderController {
     @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR')")
     public ApiResponse<MaintenanceOrderVO> create(@Valid @RequestBody OrderCreateRequest request,
                                                   @AuthenticationPrincipal LoginUser loginUser) {
-        return ApiResponse.success(orderService.create(request, loginUser.userId()));
+        return ApiResponse.success(orderService.create(request, loginUser));
     }
 
     @PutMapping("/{id}/assign")

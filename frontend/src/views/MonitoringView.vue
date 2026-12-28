@@ -6,7 +6,9 @@ import { Refresh, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { monitoringApi, stationApi } from '../api'
 import { useAuth } from '../stores/auth'
 import LineChart from '../components/LineChart.vue'
-import { buildMetricOption, metricDefinitions, metricByKey } from '../utils/metrics'
+import QueryStateBanner from '../components/QueryStateBanner.vue'
+import { useQueryState } from '../composables/useQueryState'
+import { buildMetricOption, buildMetricTrendSummary, metricDefinitions, metricByKey } from '../utils/metrics'
 import {
   deviceStatusMap, dictLabel, dictTag, formatNumber, formatShortTime, formatTime, toLocalIso
 } from '../utils/dict'
@@ -20,6 +22,21 @@ const canOperate = hasAnyRole(['ADMIN', 'OPERATOR'])
 const initialLoading = ref(true)
 const refreshing = ref(false)
 const collecting = ref(false)
+const {
+  error: dataError, lastSuccessAt: dataSuccessAt,
+  beginRequest: beginDataRequest, isCurrentRequest: isCurrentDataRequest,
+  markSuccess: markDataSuccess, markFailure: markDataFailure, hasUsableData
+} = useQueryState()
+const {
+  error: statusError, lastSuccessAt: statusSuccessAt,
+  beginRequest: beginStatusRequest, isCurrentRequest: isCurrentStatusRequest,
+  markSuccess: markStatusSuccess, markFailure: markStatusFailure
+} = useQueryState()
+const {
+  error: stationError, lastSuccessAt: stationSuccessAt,
+  beginRequest: beginStationRequest, isCurrentRequest: isCurrentStationRequest,
+  markSuccess: markStationSuccess, markFailure: markStationFailure
+} = useQueryState()
 const monitors = ref([])
 const stations = ref([])
 const stationFilter = ref(null)
@@ -29,12 +46,21 @@ const historyLoading = ref(false)
 const metric = ref('soc')
 const simulation = ref({ running: false, intervalMs: 5000, tickCount: 0, lastCollectTime: null })
 let timer
+let lastDataKey = null
 
 const batteryDevices = computed(() => monitors.value.filter((item) => item.deviceType === 'BATTERY'))
 const selected = computed(() => batteryDevices.value.find((item) => item.deviceId === selectedId.value) || null)
 const latest = computed(() => selected.value?.latestData || null)
 const metricInfo = computed(() => metricByKey(metric.value))
+const sohLabel = metricByKey('soh').label
 const chartOption = computed(() => buildMetricOption(historyRows.value, metric.value))
+const chartTitle = computed(() => `${selected.value?.deviceName || '当前电池组'} ${metricInfo.value.label} 实时趋势（最近 30 分钟）`)
+const chartSummary = computed(() => buildMetricTrendSummary(historyRows.value, metric.value, { rangeLabel: '最近 30 分钟' }))
+const showMonitorData = computed(() => hasUsableData(monitors.value.length))
+const emptyMainDescription = computed(() => {
+  if (!showMonitorData.value) return initialLoading.value ? '正在加载电池组数据' : '电池组数据暂不可用，请重新请求'
+  return '请选择一个电池组查看实时运行状态'
+})
 
 const metricCards = computed(() => {
   if (!latest.value) return []
@@ -49,30 +75,67 @@ const metricCards = computed(() => {
   ]
 })
 
+function prepareDataContext() {
+  const key = String(stationFilter.value ?? 'all')
+  if (key !== lastDataKey) {
+    monitors.value = []
+    historyRows.value = []
+    selectedId.value = null
+    lastDataKey = key
+  }
+}
+
 async function loadStatus() {
-  simulation.value = await monitoringApi.status()
+  const requestId = beginStatusRequest()
+  try {
+    const result = await monitoringApi.status({ silent: true })
+    if (!isCurrentStatusRequest(requestId)) return
+    simulation.value = result
+    markStatusSuccess(new Date(), requestId)
+  } catch (error) {
+    markStatusFailure(error, requestId)
+  }
 }
 
 async function loadStations() {
-  const result = await stationApi.page({ pageNum: 1, pageSize: 100 })
-  stations.value = result.records
+  const requestId = beginStationRequest()
+  try {
+    const result = await stationApi.page({ pageNum: 1, pageSize: 100 }, { silent: true })
+    if (!isCurrentStationRequest(requestId)) return
+    stations.value = result.records
+    markStationSuccess(new Date(), requestId)
+  } catch (error) {
+    markStationFailure(error, requestId)
+  }
 }
 
 async function loadOverview(showLoading = false) {
   if (showLoading) initialLoading.value = true
   else refreshing.value = true
+  const requestId = beginDataRequest()
+  prepareDataContext()
   try {
-    const data = await monitoringApi.overview({ stationId: stationFilter.value || undefined })
+    const data = await monitoringApi.overview(
+      { stationId: stationFilter.value || undefined },
+      { silent: true }
+    )
+    if (!isCurrentDataRequest(requestId)) return
     monitors.value = data
     const ids = batteryDevices.value.map((item) => item.deviceId)
     if (!ids.includes(selectedId.value)) {
       const queryId = Number(route.query.deviceId)
       selectedId.value = ids.includes(queryId) ? queryId : (batteryDevices.value.find((item) => item.deviceStatus === 'ONLINE')?.deviceId || ids[0] || null)
     }
-    await loadHistory()
+    await loadHistory(requestId)
+    markDataSuccess(new Date(), requestId)
+  } catch (error) {
+    markDataFailure(error, requestId)
   } finally {
-    initialLoading.value = false
-    refreshing.value = false
+    if (isCurrentDataRequest(requestId)) {
+      initialLoading.value = false
+      refreshing.value = false
+      historyLoading.value = false
+    }
   }
 }
 
@@ -82,31 +145,57 @@ function recentWindow() {
   return { startTime: toLocalIso(start), endTime: toLocalIso(end), limit: 500 }
 }
 
-async function loadHistory() {
+async function loadHistory(requestId) {
   if (!selectedId.value) {
     historyRows.value = []
-    return
+    return true
   }
   historyLoading.value = true
   try {
-    historyRows.value = await monitoringApi.history(selectedId.value, recentWindow())
+    const nextRows = await monitoringApi.history(selectedId.value, recentWindow(), { silent: true })
+    if (!isCurrentDataRequest(requestId)) return
+    historyRows.value = nextRows
   } finally {
-    historyLoading.value = false
+    if (isCurrentDataRequest(requestId)) historyLoading.value = false
   }
 }
 
 async function selectDevice(id) {
   if (selectedId.value === id) return
+  const requestId = beginDataRequest()
   selectedId.value = id
+  historyRows.value = []
   router.replace({ path: '/monitoring', query: { deviceId: id } })
-  await loadHistory()
+  try {
+    await loadHistory(requestId)
+    markDataSuccess(new Date(), requestId)
+  } catch (error) {
+    markDataFailure(error, requestId)
+  }
 }
 
 async function silentRefresh() {
-  const data = await monitoringApi.overview({ stationId: stationFilter.value || undefined })
-  monitors.value = data
-  await loadHistory()
-  await loadStatus()
+  refreshing.value = true
+  const requestId = beginDataRequest()
+  prepareDataContext()
+  try {
+    const data = await monitoringApi.overview(
+      { stationId: stationFilter.value || undefined },
+      { silent: true }
+    )
+    if (!isCurrentDataRequest(requestId)) return
+    monitors.value = data
+    await loadHistory(requestId)
+    await loadStatus()
+    markDataSuccess(new Date(), requestId)
+  } catch (error) {
+    markDataFailure(error, requestId)
+  } finally {
+    if (isCurrentDataRequest(requestId)) {
+      refreshing.value = false
+      historyLoading.value = false
+    }
+  }
 }
 
 async function startSimulation() {
@@ -148,12 +237,19 @@ watch(stationFilter, () => loadOverview(false))
 onMounted(async () => {
   await Promise.all([loadStations(), loadStatus(), loadOverview(true)])
   timer = window.setInterval(async () => {
+    const requestId = beginDataRequest()
+    prepareDataContext()
     try {
-      const data = await monitoringApi.overview({ stationId: stationFilter.value || undefined })
+      const data = await monitoringApi.overview(
+        { stationId: stationFilter.value || undefined },
+        { silent: true }
+      )
+      if (!isCurrentDataRequest(requestId)) return
       monitors.value = data
-      await loadHistory()
-    } catch {
-      // Global interceptor reports connectivity failures.
+      await loadHistory(requestId)
+      markDataSuccess(new Date(), requestId)
+    } catch (error) {
+      markDataFailure(error, requestId)
     }
   }, 5000)
 })
@@ -162,7 +258,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 </script>
 
 <template>
-  <div class="page-wrap" v-loading="initialLoading">
+  <div class="page-wrap" v-loading="initialLoading" :aria-busy="initialLoading">
     <div class="page-intro">
       <div>
         <h2>电池组实时监测</h2>
@@ -180,6 +276,25 @@ onBeforeUnmount(() => window.clearInterval(timer))
         <el-button v-if="canOperate" type="primary" plain :loading="collecting" :icon="Refresh" @click="collectNow">立即采集</el-button>
       </div>
     </div>
+    <QueryStateBanner
+      :error="dataError"
+      :last-success-at="showMonitorData ? dataSuccessAt : null"
+      :loading="refreshing"
+      title="实时监测刷新失败"
+      @retry="silentRefresh"
+    />
+    <QueryStateBanner
+      :error="statusError"
+      :last-success-at="statusSuccessAt"
+      title="模拟采集状态刷新失败"
+      @retry="loadStatus"
+    />
+    <QueryStateBanner
+      :error="stationError"
+      :last-success-at="stationSuccessAt"
+      title="电站筛选数据刷新失败"
+      @retry="loadStations"
+    />
 
     <div class="monitor-toolbar surface-panel">
       <div class="toolbar-left">
@@ -187,7 +302,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
         <el-select v-model="stationFilter" clearable placeholder="全部电站" style="width: 210px">
           <el-option v-for="station in stations" :key="station.id" :label="station.stationName" :value="station.id" />
         </el-select>
-        <span class="muted">共 {{ batteryDevices.length }} 个电池组</span>
+        <span v-if="showMonitorData" class="muted">共 {{ batteryDevices.length }} 个电池组</span>
+        <span v-else-if="!initialLoading" class="muted">电池组数据暂不可用</span>
       </div>
       <div class="toolbar-right">
         <el-button :icon="Refresh" :loading="refreshing" @click="silentRefresh">刷新</el-button>
@@ -203,13 +319,14 @@ onBeforeUnmount(() => window.clearInterval(timer))
             <small>选择电池组查看趋势</small>
           </div>
         </div>
-        <div class="device-list">
+        <div v-if="showMonitorData" class="device-list">
           <button
             v-for="device in batteryDevices"
             :key="device.deviceId"
             type="button"
             class="device-row"
             :class="{ active: selectedId === device.deviceId }"
+            :aria-pressed="selectedId === device.deviceId"
             @click="selectDevice(device.deviceId)"
           >
             <div class="device-row-head">
@@ -225,7 +342,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
             <template v-if="device.latestData">
               <div class="device-row-metrics">
                 <span>SOC <b>{{ formatNumber(device.latestData.soc, 1) }}%</b></span>
-                <span>SOH <b>{{ formatNumber(device.latestData.soh, 1) }}%</b></span>
+                <span>{{ sohLabel }} <b>{{ formatNumber(device.latestData.soh, 1) }}%</b></span>
                 <span>温度 <b>{{ formatNumber(device.latestData.temperature, 1) }}℃</b></span>
               </div>
               <div class="soc-track"><i :style="{ width: `${Number(device.latestData.soc)}%` }" /></div>
@@ -234,10 +351,13 @@ onBeforeUnmount(() => window.clearInterval(timer))
           </button>
           <el-empty v-if="!batteryDevices.length" description="当前筛选下没有电池组" :image-size="70" />
         </div>
+        <div v-else-if="!initialLoading" class="empty-block" style="min-height: 220px">
+          <el-empty description="电池组数据暂不可用，请重新请求" :image-size="70" />
+        </div>
       </aside>
 
       <section class="monitor-main">
-        <div v-if="selected" class="surface-panel selected-head">
+        <div v-if="showMonitorData && selected" class="surface-panel selected-head">
           <div class="selected-info">
             <div class="selected-kicker">{{ selected.stationName }}</div>
             <h3>{{ selected.deviceName }} <span class="mono">{{ selected.deviceCode }}</span></h3>
@@ -259,7 +379,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
           </div>
         </div>
 
-        <template v-if="selected">
+        <template v-if="showMonitorData && selected">
           <div v-if="latest" class="monitor-cards">
             <div v-for="card in metricCards" :key="card.label" class="monitor-card" :class="card.tone">
               <div class="monitor-card-label">{{ card.label }}</div>
@@ -281,7 +401,14 @@ onBeforeUnmount(() => window.clearInterval(timer))
               </el-radio-group>
             </div>
             <div class="panel-body">
-              <LineChart v-if="historyRows.length" :option="chartOption" :loading="historyLoading" height="340px" />
+              <LineChart
+                v-if="historyRows.length"
+                :option="chartOption"
+                :title="chartTitle"
+                :summary="chartSummary"
+                :loading="historyLoading"
+                height="340px"
+              />
               <div v-else class="empty-block" style="min-height: 340px">
                 <el-empty :description="selected.deviceStatus === 'ONLINE' ? '正在等待采集数据' : '设备当前不在线，暂无新增运行数据'" :image-size="84" />
               </div>
@@ -290,7 +417,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
         </template>
 
         <div v-else class="surface-panel empty-block" style="min-height: 440px">
-          <el-empty description="请选择一个电池组查看实时运行状态" />
+          <el-empty :description="emptyMainDescription" />
         </div>
       </section>
     </div>
@@ -303,23 +430,24 @@ onBeforeUnmount(() => window.clearInterval(timer))
   align-items: center;
   gap: 3px;
   padding: 6px 11px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: #fff;
-  color: var(--muted);
-  font-size: 12px;
+  border: 1px solid var(--ni-border-default);
+  border-radius: var(--ni-radius-pill);
+  background: var(--ni-surface-1);
+  color: var(--ni-text-secondary);
+  font-size: var(--ni-text-xs);
 }
 
 .sim-state.running {
-  border-color: #b7d9c8;
-  background: #eff8f3;
-  color: #246e4f;
+  border-color: var(--ni-border-strong);
+  background: var(--ni-action-soft);
+  color: var(--ni-action-ink);
 }
 
 .sim-state small {
   margin-left: 7px;
-  color: #84938d;
-  font-size: 11px;
+  color: var(--ni-text-muted);
+  font-family: var(--ni-font-mono);
+  font-size: var(--ni-text-2xs);
 }
 
 .monitor-toolbar {
@@ -340,8 +468,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .toolbar-label {
-  color: #465750;
-  font-size: 12px;
+  color: var(--ni-text-secondary);
+  font-size: var(--ni-text-xs);
   font-weight: 600;
 }
 
@@ -368,20 +496,32 @@ onBeforeUnmount(() => window.clearInterval(timer))
   margin-bottom: 6px;
   padding: 12px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--ni-radius-md);
   background: transparent;
-  color: var(--ink);
+  color: var(--ni-text-primary);
   text-align: left;
   cursor: pointer;
 }
 
 .device-row:hover {
-  background: #f6f9f7;
+  background: var(--ni-hover-surface);
 }
 
 .device-row.active {
-  border-color: #a9cdc1;
-  background: #edf6f2;
+  border-color: var(--ni-border-strong);
+  background: var(--ni-action-soft);
+}
+
+.device-row.active .device-row-head small,
+.device-row.active .device-row-station,
+.device-row.active .device-row-metrics,
+.device-row.active .device-no-data {
+  color: var(--ni-text-secondary);
+}
+
+.device-row:focus-visible {
+  outline: 2px solid var(--ni-focus);
+  outline-offset: 2px;
 }
 
 .device-row-head {
@@ -397,54 +537,59 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .device-row-head strong {
-  font-size: 13px;
+  color: var(--ni-text-primary);
+  font-size: var(--ni-text-sm);
+  font-weight: 650;
 }
 
 .device-row-head small {
   margin-top: 2px;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ni-text-muted);
+  font-family: var(--ni-font-mono);
+  font-size: var(--ni-text-2xs);
 }
 
 .device-row-station {
   margin-top: 4px;
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ni-text-muted);
+  font-size: var(--ni-text-xs);
 }
 
 .device-row-metrics {
   display: flex;
   gap: 11px;
   margin-top: 10px;
-  color: #71817b;
-  font-size: 11px;
+  color: var(--ni-text-muted);
+  font-size: var(--ni-text-xs);
 }
 
 .device-row-metrics b {
-  color: #2e433b;
+  color: var(--ni-text-primary);
+  font-family: var(--ni-font-data);
+  font-size: var(--ni-text-sm);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .soc-track {
   height: 4px;
   margin-top: 8px;
   overflow: hidden;
-  border-radius: 3px;
-  background: #dce8e1;
+  border-radius: var(--ni-radius-pill);
+  background: var(--ni-gray-line);
 }
 
 .soc-track i {
   display: block;
   height: 100%;
-  border-radius: 3px;
-  background: #2b8c6d;
+  border-radius: var(--ni-radius-pill);
+  background: var(--ni-action);
 }
 
 .device-no-data {
   margin-top: 9px;
-  color: #8d9b96;
-  font-size: 11px;
+  color: var(--ni-text-muted);
+  font-size: var(--ni-text-xs);
 }
 
 .monitor-main {
@@ -462,26 +607,30 @@ onBeforeUnmount(() => window.clearInterval(timer))
 }
 
 .selected-kicker {
-  color: var(--primary);
-  font-size: 11px;
-  font-weight: 700;
+  color: var(--ni-text-muted);
+  font-family: var(--ni-font-mono);
+  font-size: var(--ni-text-2xs);
+  font-weight: 500;
 }
 
 .selected-info h3 {
   margin-top: 2px;
-  font-size: 18px;
+  color: var(--ni-text-primary);
+  font-family: var(--ni-font-data);
+  font-size: var(--ni-text-lg);
+  font-weight: 620;
 }
 
 .selected-info h3 span {
   margin-left: 7px;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ni-text-muted);
+  font-size: var(--ni-text-xs);
   font-weight: 400;
 }
 
 .selected-info .muted {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--ni-text-xs);
 }
 
 .monitor-cards {
@@ -492,54 +641,58 @@ onBeforeUnmount(() => window.clearInterval(timer))
 
 .monitor-card {
   min-width: 0;
-  padding: 13px 12px;
-  border: 1px solid var(--line);
-  border-top: 2px solid var(--primary);
-  border-radius: 7px;
-  background: #fff;
+  padding: 14px;
+  border: 1px solid var(--ni-border-subtle);
+  border-radius: var(--ni-radius-md);
+  background: var(--ni-surface-2);
 }
 
 .monitor-card.danger {
-  border-top-color: var(--danger);
-  background: #fffafa;
+  border-color: var(--ni-critical-border);
+  background: var(--ni-critical-soft);
+}
+
+.monitor-card.danger .monitor-card-value {
+  color: var(--ni-critical-ink);
 }
 
 .monitor-card-label {
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ni-text-muted);
+  font-size: var(--ni-text-xs);
   white-space: nowrap;
 }
 
 .monitor-card-value {
   margin-top: 4px;
-  color: var(--ink);
-  font-size: 21px;
-  font-weight: 700;
+  color: var(--ni-text-primary);
+  font-family: var(--ni-font-data);
+  font-size: 27px;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 600;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 .monitor-card-value small {
   margin-left: 2px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 400;
+  color: var(--ni-text-muted);
+  font-family: var(--ni-font-ui);
+  font-size: var(--ni-text-xs);
+  font-weight: 500;
 }
 
 .monitor-card-note {
   margin-top: 3px;
-  overflow: hidden;
-  color: #7d8c86;
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--ni-text-muted);
+  font-size: var(--ni-text-xs);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .chart-head {
   flex-wrap: wrap;
 }
 
-@media (max-width: 1420px) {
+@media (max-width: 1600px) {
   .monitor-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -570,7 +723,62 @@ onBeforeUnmount(() => window.clearInterval(timer))
   }
 
   .device-list {
-    grid-template-columns: 1fr;
+    display: flex;
+    max-height: none;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 12px 12px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .device-list-panel .panel-head {
+    min-height: 0;
+    padding: 10px 12px;
+  }
+
+  .device-list-panel .panel-head h3 {
+    font-size: 14px;
+  }
+
+  .device-row {
+    width: 172px;
+    flex: 0 0 auto;
+    margin-bottom: 0;
+    padding: 9px 10px;
+    border-color: var(--ni-border-subtle);
+    background: var(--ni-surface-2);
+    scroll-snap-align: start;
+  }
+
+  .device-row.active {
+    border-color: var(--ni-border-strong);
+    background: var(--ni-action-soft);
+  }
+
+  .device-row-head {
+    align-items: center;
+  }
+
+  .device-row-head > div {
+    min-width: 0;
+  }
+
+  .device-row-head strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .device-row-head .el-tag {
+    flex: 0 0 auto;
+  }
+
+  .device-row-station,
+  .device-row-metrics,
+  .soc-track {
+    display: none;
   }
 
   .monitor-cards {

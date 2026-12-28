@@ -19,7 +19,7 @@ public interface UserMapper extends BaseMapper<SysUser> {
             JOIN sys_user_role ur ON ur.user_id = u.id
             JOIN sys_role r ON r.id = ur.role_id
             WHERE u.deleted = 0 AND u.status = 'ENABLED'
-              AND r.role_code IN ('ADMIN', 'OPERATOR')
+              AND r.role_code = 'OPERATOR'
             GROUP BY u.id, u.username, u.real_name
             ORDER BY u.id
             """)

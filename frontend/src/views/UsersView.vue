@@ -1,18 +1,24 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Key, Plus, Refresh, Search } from '@element-plus/icons-vue'
 import { userApi } from '../api'
 import { useAuth } from '../stores/auth'
+import QueryStateBanner from '../components/QueryStateBanner.vue'
+import { useQueryState } from '../composables/useQueryState'
 import { formatTime, roleNameMap } from '../utils/dict'
 
 const { user: currentUser } = useAuth()
 const roles = ref([])
-const loading = ref(false)
+const loading = ref(true)
+const { error: queryError, lastSuccessAt, beginRequest, isCurrentRequest, markSuccess, markFailure, hasUsableData } = useQueryState()
 const rows = ref([])
+const showData = computed(() => hasUsableData(rows.value.length))
 const total = ref(0)
 const page = reactive({ pageNum: 1, pageSize: 10 })
 const filters = reactive({ keyword: '', status: '', roleCode: '' })
+let lastQueryKey = null
+let rolesRequestId = 0
 
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增用户')
@@ -41,10 +47,20 @@ const rules = {
 }
 
 async function loadRoles() {
-  roles.value = await userApi.roles()
+  const current = ++rolesRequestId
+  const result = await userApi.roles({ silent: true })
+  if (current !== rolesRequestId) return
+  roles.value = result
 }
 
 async function loadData() {
+  const requestId = beginRequest()
+  const queryKey = JSON.stringify([page.pageNum, page.pageSize, filters.keyword, filters.status, filters.roleCode])
+  if (queryKey !== lastQueryKey) {
+    rows.value = []
+    total.value = 0
+    lastQueryKey = queryKey
+  }
   loading.value = true
   try {
     const result = await userApi.page({
@@ -53,9 +69,25 @@ async function loadData() {
       keyword: filters.keyword || undefined,
       status: filters.status || undefined,
       roleCode: filters.roleCode || undefined
-    })
+    }, { silent: true })
+    if (!isCurrentRequest(requestId)) return
     rows.value = result.records
     total.value = result.total
+    markSuccess(new Date(), requestId)
+  } catch (error) {
+    markFailure(error, requestId)
+  } finally {
+    if (isCurrentRequest(requestId)) loading.value = false
+  }
+}
+
+async function retryLoad() {
+  loading.value = true
+  try {
+    if (!roles.value.length) await loadRoles()
+    await loadData()
+  } catch (error) {
+    markFailure(error)
   } finally {
     loading.value = false
   }
@@ -168,8 +200,14 @@ async function removeUser(row) {
 }
 
 onMounted(async () => {
-  await loadRoles()
-  loadData()
+  try {
+    await loadRoles()
+    await loadData()
+  } catch (error) {
+    markFailure(error)
+  } finally {
+    loading.value = false
+  }
 })
 </script>
 
@@ -181,10 +219,17 @@ onMounted(async () => {
         <p>管理员可维护系统账号并分配管理员、运维人员、管理人员角色；不同角色只能访问其被授权的功能。</p>
       </div>
       <div class="page-actions">
-        <el-button :icon="Refresh" @click="loadData">刷新</el-button>
+        <el-button :icon="Refresh" :loading="loading" @click="loadData">刷新</el-button>
         <el-button type="primary" :icon="Plus" @click="openCreate">新增用户</el-button>
       </div>
     </div>
+    <QueryStateBanner
+      :error="queryError"
+      :last-success-at="showData ? lastSuccessAt : null"
+      :loading="loading"
+      title="用户列表刷新失败"
+      @retry="retryLoad"
+    />
 
     <section class="surface-panel">
       <div class="filter-bar">
@@ -208,7 +253,15 @@ onMounted(async () => {
         <el-button @click="resetFilters">重置</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" min-height="420">
+      <div
+        class="data-list-region"
+        v-loading="loading"
+        :element-loading-text="showData ? '正在刷新…' : '加载中…'"
+        :element-loading-background="showData ? 'rgba(255, 255, 255, 0.62)' : 'rgba(255, 255, 255, 0.86)'"
+        :aria-busy="loading"
+      >
+      <div v-if="showData" class="desktop-table-wrap">
+      <el-table :data="rows" min-height="420">
         <el-table-column label="用户" min-width="170">
           <template #default="{ row }">
             <div class="cell-title">{{ row.realName }}</div>
@@ -220,7 +273,7 @@ onMounted(async () => {
             <el-tag
               v-for="role in row.roles"
               :key="role"
-              :type="role === 'ADMIN' ? 'danger' : role === 'OPERATOR' ? 'warning' : 'primary'"
+              :type="role === 'ADMIN' ? 'info' : role === 'OPERATOR' ? 'primary' : 'success'"
               size="small"
               effect="light"
               style="margin-right: 5px"
@@ -267,8 +320,62 @@ onMounted(async () => {
           </template>
         </el-table-column>
       </el-table>
+      </div>
 
-      <div class="table-pagination">
+      <div v-if="showData" class="mobile-record-list">
+        <article v-for="row in rows" :key="row.id" class="mobile-record-card">
+          <div class="mobile-record-head">
+            <div>
+              <strong>{{ row.realName }}</strong>
+              <span class="mono">{{ row.username }}</span>
+            </div>
+            <el-tag :type="row.status === 'ENABLED' ? 'success' : 'info'" effect="plain" size="small">
+              {{ row.status === 'ENABLED' ? '启用' : '禁用' }}
+            </el-tag>
+          </div>
+          <div class="mobile-record-metrics">
+            <el-tag
+              v-for="role in row.roles"
+              :key="role"
+              :type="role === 'ADMIN' ? 'info' : role === 'OPERATOR' ? 'primary' : 'success'"
+              size="small"
+              effect="light"
+            >
+              {{ roleNameMap[role] || role }}
+            </el-tag>
+          </div>
+          <div class="mobile-record-meta">
+            <span>{{ row.phone || '未填写手机号' }} · {{ row.email || '未填写邮箱' }}</span>
+            <span>创建于 {{ formatTime(row.createdAt) }}</span>
+          </div>
+          <div class="mobile-record-foot">
+            <div>
+              <el-button link type="primary" :icon="Edit" @click="openEdit(row)">编辑</el-button>
+              <el-button link type="warning" :icon="Key" @click="resetPassword(row)">重置密码</el-button>
+              <el-button
+                link
+                :type="row.status === 'ENABLED' ? 'info' : 'success'"
+                :disabled="row.id === currentUser?.id"
+                @click="toggleStatus(row)"
+              >{{ row.status === 'ENABLED' ? '禁用' : '启用' }}</el-button>
+              <el-button
+                link
+                type="danger"
+                :icon="Delete"
+                :disabled="row.id === currentUser?.id"
+                @click="removeUser(row)"
+              >删除</el-button>
+            </div>
+          </div>
+        </article>
+        <el-empty v-if="!loading && !rows.length" description="暂无用户数据" :image-size="72" />
+      </div>
+
+      <div v-if="!showData && !loading" class="empty-block" style="min-height: 320px">
+        <el-empty description="用户数据暂不可用，请重新请求" :image-size="76" />
+      </div>
+
+      <div v-if="showData" class="table-pagination">
         <el-pagination
           v-model:current-page="page.pageNum"
           v-model:page-size="page.pageSize"
@@ -278,6 +385,7 @@ onMounted(async () => {
           @current-change="loadData"
           @size-change="search"
         />
+      </div>
       </div>
     </section>
 
@@ -304,7 +412,7 @@ onMounted(async () => {
               {{ role.roleName }}
             </el-checkbox>
           </el-checkbox-group>
-          <div class="muted" style="width: 100%; font-size: 11px; margin-top: 4px">
+          <div class="muted" style="width: 100%; font-size: 12px; margin-top: 4px">
             管理员可管理基础档案与用户；运维人员可处理告警和工单；管理人员仅查看。
           </div>
         </el-form-item>

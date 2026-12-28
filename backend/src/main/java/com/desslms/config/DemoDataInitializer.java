@@ -142,24 +142,26 @@ public class DemoDataInitializer implements ApplicationRunner {
         AlarmRecord faultAlarm = alarmRecordMapper.selectOpenForUpdate(bat4.getId(), "DEVICE_FAULT");
         AlarmRecord offlineAlarm = alarmRecordMapper.selectOpenForUpdate(bat6.getId(), "DEVICE_OFFLINE");
 
+        LoginUser adminPrincipal = new LoginUser(admin.getId(), admin.getUsername(), List.of("ADMIN"));
+        LoginUser operatorPrincipal = new LoginUser(operator.getId(), operator.getUsername(), List.of("OPERATOR"));
         MaintenanceOrderVO firstOrder = orderService.create(new OrderCreateRequest(
                 bat2.getId(), tempAlarm.getId(), "2号电池舱温升异常排查",
                 "巡检发现电池舱温度持续高于预警阈值，请检查散热风道、环境温度与充放电倍率。",
-                "HIGH", operator.getId()), admin.getId());
+                "HIGH", operator.getId()), adminPrincipal);
         orderService.updateStatus(firstOrder.getId(),
                 new OrderStatusRequest("PROCESSING", "已到达现场，开始检查散热系统与温度采样回路。"),
-                new LoginUser(operator.getId(), operator.getUsername(), List.of("OPERATOR")));
+                operatorPrincipal);
         if (faultAlarm != null) {
             orderService.create(new OrderCreateRequest(
                     bat4.getId(), faultAlarm.getId(), "4号电池舱故障检修",
                     "设备处于故障状态，模拟 BMS 上报绝缘告警，请安排停电检查并记录维修结果。",
-                    "URGENT", null), admin.getId());
+                    "URGENT", null), adminPrincipal);
         }
         if (offlineAlarm != null) {
             orderService.create(new OrderCreateRequest(
                     bat6.getId(), offlineAlarm.getId(), "6号电池舱通信中断恢复",
                     "设备离线且无新增运行数据，请检查通信网关与站内网络链路。",
-                    "MEDIUM", operator.getId()), admin.getId());
+                    "MEDIUM", operator.getId()), adminPrincipal);
         }
         log.info("演示数据初始化完成：3 座电站、10 台设备、{} 条历史监测数据", 6 * 48);
     }

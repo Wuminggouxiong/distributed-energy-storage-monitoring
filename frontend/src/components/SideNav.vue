@@ -35,6 +35,7 @@ const activePath = computed(() => {
 <template>
   <el-menu
     class="side-menu"
+    aria-label="主导航"
     :default-active="activePath"
     router
     @select="emit('select')"

@@ -1,10 +1,14 @@
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Plus, Refresh, Search, View } from '@element-plus/icons-vue'
 import { deviceApi, stationApi } from '../api'
 import { useAuth } from '../stores/auth'
+import QueryStateBanner from '../components/QueryStateBanner.vue'
+import DetailErrorState from '../components/DetailErrorState.vue'
+import { useQueryState } from '../composables/useQueryState'
+import { useDetailDrawer } from '../composables/useDetailDrawer'
 import {
   deviceStatusMap, deviceTypeMap, dictLabel, dictTag, formatNumber, formatTime
 } from '../utils/dict'
@@ -14,12 +18,16 @@ const { hasAnyRole } = useAuth()
 const isAdmin = hasAnyRole(['ADMIN'])
 const canChangeStatus = hasAnyRole(['ADMIN', 'OPERATOR'])
 
-const loading = ref(false)
+const loading = ref(true)
+const { error: queryError, lastSuccessAt, beginRequest, isCurrentRequest, markSuccess, markFailure, hasUsableData } = useQueryState()
 const rows = ref([])
+const showData = computed(() => hasUsableData(rows.value.length))
 const total = ref(0)
 const stations = ref([])
 const page = reactive({ pageNum: 1, pageSize: 10 })
 const filters = reactive({ keyword: '', stationId: null, deviceType: '', status: '' })
+let lastQueryKey = null
+let stationRequestId = 0
 
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增设备')
@@ -46,9 +54,10 @@ const rules = {
   status: [{ required: true, message: '请选择运行状态', trigger: 'change' }]
 }
 
-const drawerVisible = ref(false)
-const drawerLoading = ref(false)
-const selectedDevice = ref(null)
+const {
+  visible: drawerVisible, loading: drawerLoading, detail: selectedDevice, error: drawerError,
+  open: openDeviceDrawer, retry: retryDeviceDrawer, close: closeDeviceDrawer
+} = useDetailDrawer()
 
 const statusVisible = ref(false)
 const statusSaving = ref(false)
@@ -60,11 +69,20 @@ watch(() => form.deviceType, (type) => {
 })
 
 async function loadStations() {
-  const result = await stationApi.page({ pageNum: 1, pageSize: 100 })
+  const current = ++stationRequestId
+  const result = await stationApi.page({ pageNum: 1, pageSize: 100 }, { silent: true })
+  if (current !== stationRequestId) return
   stations.value = result.records
 }
 
 async function loadData() {
+  const requestId = beginRequest()
+  const queryKey = JSON.stringify([page.pageNum, page.pageSize, filters.keyword, filters.stationId, filters.deviceType, filters.status])
+  if (queryKey !== lastQueryKey) {
+    rows.value = []
+    total.value = 0
+    lastQueryKey = queryKey
+  }
   loading.value = true
   try {
     const result = await deviceApi.page({
@@ -74,9 +92,25 @@ async function loadData() {
       stationId: filters.stationId || undefined,
       deviceType: filters.deviceType || undefined,
       status: filters.status || undefined
-    })
+    }, { silent: true })
+    if (!isCurrentRequest(requestId)) return
     rows.value = result.records
     total.value = result.total
+    markSuccess(new Date(), requestId)
+  } catch (error) {
+    markFailure(error, requestId)
+  } finally {
+    if (isCurrentRequest(requestId)) loading.value = false
+  }
+}
+
+async function retryLoad() {
+  loading.value = true
+  try {
+    await loadStations()
+    await loadData()
+  } catch (error) {
+    markFailure(error)
   } finally {
     loading.value = false
   }
@@ -152,13 +186,7 @@ async function submitForm() {
 }
 
 async function viewDevice(row) {
-  drawerVisible.value = true
-  drawerLoading.value = true
-  try {
-    selectedDevice.value = await deviceApi.detail(row.id)
-  } finally {
-    drawerLoading.value = false
-  }
+  await openDeviceDrawer(row.id, deviceApi.detail)
 }
 
 function openStatus(row) {
@@ -206,8 +234,14 @@ function goAssessment(deviceId) {
 }
 
 onMounted(async () => {
-  await loadStations()
-  loadData()
+  try {
+    await loadStations()
+    await loadData()
+  } catch (error) {
+    markFailure(error)
+  } finally {
+    loading.value = false
+  }
 })
 </script>
 
@@ -219,10 +253,17 @@ onMounted(async () => {
         <p>统一管理电池组、BMS 与 PCS 的档案信息，设备实时运行数据与基础档案独立存储。</p>
       </div>
       <div class="page-actions">
-        <el-button :icon="Refresh" @click="loadData">刷新</el-button>
+        <el-button :icon="Refresh" :loading="loading" @click="loadData">刷新</el-button>
         <el-button v-if="isAdmin" type="primary" :icon="Plus" @click="openCreate">新增设备</el-button>
       </div>
     </div>
+    <QueryStateBanner
+      :error="queryError"
+      :last-success-at="showData ? lastSuccessAt : null"
+      :loading="loading"
+      title="设备列表刷新失败"
+      @retry="retryLoad"
+    />
 
     <section class="surface-panel">
       <div class="filter-bar">
@@ -258,23 +299,31 @@ onMounted(async () => {
         <el-button @click="resetFilters">重置</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" min-height="420">
-        <el-table-column label="设备" min-width="190">
+      <div
+        class="data-list-region"
+        v-loading="loading"
+        :element-loading-text="showData ? '正在刷新…' : '加载中…'"
+        :element-loading-background="showData ? 'rgba(255, 255, 255, 0.62)' : 'rgba(255, 255, 255, 0.86)'"
+        :aria-busy="loading"
+      >
+      <div v-if="showData" class="desktop-table-wrap">
+      <el-table :data="rows" min-height="420">
+        <el-table-column label="设备" min-width="185">
           <template #default="{ row }">
             <div class="cell-title">{{ row.deviceName }}</div>
             <div class="cell-sub mono">{{ row.deviceCode }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="stationName" label="所属电站" min-width="150" show-overflow-tooltip />
-        <el-table-column label="类型" width="90">
+        <el-table-column prop="stationName" label="所属电站" min-width="130" show-overflow-tooltip />
+        <el-table-column label="类型" width="82">
           <template #default="{ row }">
             <el-tag :type="dictTag(deviceTypeMap, row.deviceType)" effect="plain">
               {{ dictLabel(deviceTypeMap, row.deviceType) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="model" label="型号" min-width="120" show-overflow-tooltip />
-        <el-table-column label="额定容量" width="115" align="right">
+        <el-table-column prop="model" label="型号" min-width="100" show-overflow-tooltip />
+        <el-table-column label="额定容量" width="100" align="right">
           <template #default="{ row }">
             <template v-if="row.ratedCapacity !== null">
               {{ formatNumber(row.ratedCapacity, 0) }} <span class="muted">{{ capacityUnit(row.deviceType) }}</span>
@@ -282,7 +331,7 @@ onMounted(async () => {
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="最新 SOC / SOH" width="140">
+        <el-table-column label="最新 SOC / 监测 SOH" width="150">
           <template #default="{ row }">
             <template v-if="row.latestData">
               <div class="mono">{{ formatNumber(row.latestData.soc, 1) }}% / {{ formatNumber(row.latestData.soh, 2) }}%</div>
@@ -291,14 +340,14 @@ onMounted(async () => {
             <span v-else class="muted">暂无监测数据</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="96">
+        <el-table-column label="状态" width="94">
           <template #default="{ row }">
             <el-tag :type="dictTag(deviceStatusMap, row.status)" effect="light">
               {{ dictLabel(deviceStatusMap, row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="285" fixed="right">
+        <el-table-column label="操作" width="240">
           <template #default="{ row }">
             <el-button link type="primary" :icon="View" @click="viewDevice(row)">详情</el-button>
             <el-button v-if="isAdmin" link type="primary" :icon="Edit" @click="openEdit(row)">编辑</el-button>
@@ -307,8 +356,47 @@ onMounted(async () => {
           </template>
         </el-table-column>
       </el-table>
+      </div>
 
-      <div class="table-pagination">
+      <div v-if="showData" class="mobile-record-list">
+        <article v-for="row in rows" :key="row.id" class="mobile-record-card">
+          <div class="mobile-record-head">
+            <div>
+              <strong>{{ row.deviceName }}</strong>
+              <span class="mono">{{ row.deviceCode }}</span>
+            </div>
+            <el-tag :type="dictTag(deviceStatusMap, row.status)" effect="light" size="small">
+              {{ dictLabel(deviceStatusMap, row.status) }}
+            </el-tag>
+          </div>
+          <div class="mobile-record-meta">
+            <span>{{ row.stationName }}</span>
+            <span>{{ dictLabel(deviceTypeMap, row.deviceType) }} · {{ row.model }}</span>
+            <span v-if="row.ratedCapacity !== null">额定{{ row.deviceType === 'PCS' ? '功率' : '容量' }}：{{ formatNumber(row.ratedCapacity, 0) }} {{ capacityUnit(row.deviceType) }}</span>
+          </div>
+          <div v-if="row.latestData" class="mobile-record-metrics">
+            <span>SOC <b>{{ formatNumber(row.latestData.soc, 1) }}%</b></span>
+            <span>监测 SOH <b>{{ formatNumber(row.latestData.soh, 2) }}%</b></span>
+            <span>温度 <b>{{ formatNumber(row.latestData.temperature, 1) }}℃</b></span>
+          </div>
+          <div class="mobile-record-foot">
+            <span class="muted">{{ formatTime(row.latestData?.collectTime || row.updatedAt) }}</span>
+            <div>
+              <el-button link type="primary" :icon="View" @click="viewDevice(row)">详情</el-button>
+              <el-button v-if="isAdmin" link type="primary" :icon="Edit" @click="openEdit(row)">编辑</el-button>
+              <el-button v-if="canChangeStatus" link type="warning" @click="openStatus(row)">改状态</el-button>
+              <el-button v-if="isAdmin" link type="danger" :icon="Delete" @click="removeDevice(row)">删除</el-button>
+            </div>
+          </div>
+        </article>
+        <el-empty v-if="!loading && !rows.length" description="暂无设备数据" :image-size="72" />
+      </div>
+
+      <div v-if="!showData && !loading" class="empty-block" style="min-height: 320px">
+        <el-empty description="设备数据暂不可用，请重新请求" :image-size="76" />
+      </div>
+
+      <div v-if="showData" class="table-pagination">
         <el-pagination
           v-model:current-page="page.pageNum"
           v-model:page-size="page.pageSize"
@@ -318,6 +406,7 @@ onMounted(async () => {
           @current-change="loadData"
           @size-change="search"
         />
+      </div>
       </div>
     </section>
 
@@ -412,9 +501,10 @@ onMounted(async () => {
       </template>
     </el-dialog>
 
-    <el-drawer v-model="drawerVisible" size="min(720px, 96vw)" title="设备详情">
+    <el-drawer v-model="drawerVisible" size="min(720px, 96vw)" title="设备详情" @closed="closeDeviceDrawer">
       <div v-loading="drawerLoading" style="min-height: 360px">
-        <template v-if="selectedDevice">
+        <DetailErrorState v-if="drawerError && !drawerLoading" :error="drawerError" @retry="retryDeviceDrawer" />
+        <template v-else-if="selectedDevice">
           <div class="detail-grid">
             <div class="detail-item"><label>设备名称</label><div>{{ selectedDevice.deviceName }}</div></div>
             <div class="detail-item"><label>设备编号</label><div class="mono">{{ selectedDevice.deviceCode }}</div></div>

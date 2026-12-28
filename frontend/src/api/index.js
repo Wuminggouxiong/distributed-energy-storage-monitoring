@@ -9,21 +9,21 @@ export const authApi = {
 }
 
 export const dashboardApi = {
-  overview: () => http.get('/dashboard/overview')
+  overview: (config = {}) => http.get('/dashboard/overview', config)
 }
 
 export const stationApi = {
-  page: (params) => http.get('/stations', { params }),
-  detail: (id) => http.get(`/stations/${id}`),
-  devices: (id) => http.get(`/stations/${id}/devices`),
+  page: (params, config = {}) => http.get('/stations', { ...config, params }),
+  detail: (id, config = {}) => http.get(`/stations/${id}`, config),
+  devices: (id, config = {}) => http.get(`/stations/${id}/devices`, config),
   create: (data) => http.post('/stations', data),
   update: (id, data) => http.put(`/stations/${id}`, data),
   remove: (id) => http.delete(`/stations/${id}`)
 }
 
 export const deviceApi = {
-  page: (params) => http.get('/devices', { params }),
-  detail: (id) => http.get(`/devices/${id}`),
+  page: (params, config = {}) => http.get('/devices', { ...config, params }),
+  detail: (id, config = {}) => http.get(`/devices/${id}`, config),
   create: (data) => http.post('/devices', data),
   update: (id, data) => http.put(`/devices/${id}`, data),
   updateStatus: (id, status) => http.put(`/devices/${id}/status`, { status }),
@@ -31,10 +31,10 @@ export const deviceApi = {
 }
 
 export const monitoringApi = {
-  overview: (params) => http.get('/monitoring/overview', { params }),
-  latest: (deviceId) => http.get(`/monitoring/devices/${deviceId}/latest`),
-  history: (deviceId, params) => http.get(`/monitoring/devices/${deviceId}/history`, { params }),
-  status: () => http.get('/monitoring/simulation/status'),
+  overview: (params, config = {}) => http.get('/monitoring/overview', { ...config, params }),
+  latest: (deviceId, config = {}) => http.get(`/monitoring/devices/${deviceId}/latest`, config),
+  history: (deviceId, params, config = {}) => http.get(`/monitoring/devices/${deviceId}/history`, { ...config, params }),
+  status: (config = {}) => http.get('/monitoring/simulation/status', config),
   start: () => http.post('/monitoring/simulation/start'),
   stop: () => http.post('/monitoring/simulation/stop'),
   collect: () => http.post('/monitoring/simulation/collect'),
@@ -43,31 +43,31 @@ export const monitoringApi = {
 }
 
 export const alarmApi = {
-  page: (params) => http.get('/alarms', { params }),
-  detail: (id) => http.get(`/alarms/${id}`),
-  statistics: () => http.get('/alarms/statistics'),
+  page: (params, config = {}) => http.get('/alarms', { ...config, params }),
+  detail: (id, config = {}) => http.get(`/alarms/${id}`, config),
+  statistics: (config = {}) => http.get('/alarms/statistics', config),
   handle: (id, data) => http.put(`/alarms/${id}/handle`, data)
 }
 
 export const assessmentApi = {
-  page: (params) => http.get('/assessments', { params }),
-  report: (deviceId) => http.get(`/assessments/devices/${deviceId}/report`),
+  page: (params, config = {}) => http.get('/assessments', { ...config, params }),
+  report: (deviceId, config = {}) => http.get(`/assessments/devices/${deviceId}/report`, config),
   evaluate: (deviceId) => http.post(`/assessments/devices/${deviceId}`)
 }
 
 export const orderApi = {
-  page: (params) => http.get('/orders', { params }),
-  detail: (id) => http.get(`/orders/${id}`),
+  page: (params, config = {}) => http.get('/orders', { ...config, params }),
+  detail: (id, config = {}) => http.get(`/orders/${id}`, config),
   create: (data) => http.post('/orders', data),
   assign: (id, assigneeId) => http.put(`/orders/${id}/assign`, { assigneeId }),
   updateStatus: (id, data) => http.put(`/orders/${id}/status`, data),
   addRecord: (id, data) => http.post(`/orders/${id}/records`, data),
-  assignees: () => http.get('/users/assignees')
+  assignees: (config = {}) => http.get('/users/assignees', config)
 }
 
 export const userApi = {
-  page: (params) => http.get('/users', { params }),
-  roles: () => http.get('/roles'),
+  page: (params, config = {}) => http.get('/users', { ...config, params }),
+  roles: (config = {}) => http.get('/roles', config),
   create: (data) => http.post('/users', data),
   update: (id, data) => http.put(`/users/${id}`, data),
   updateStatus: (id, status) => http.put(`/users/${id}/status`, { status }),

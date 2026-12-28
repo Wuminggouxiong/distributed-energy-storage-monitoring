@@ -5,23 +5,23 @@ export const deviceTypeMap = {
 }
 
 export const deviceStatusMap = {
-  ONLINE: { label: '在线', tag: 'success', color: '#27865d' },
-  OFFLINE: { label: '离线', tag: 'info', color: '#7f8c86' },
-  FAULT: { label: '故障', tag: 'danger', color: '#c4423a' },
-  MAINTENANCE: { label: '维护中', tag: 'warning', color: '#c5841b' }
+  ONLINE: { label: '在线', tag: 'success', color: '#59615e' },
+  OFFLINE: { label: '离线', tag: 'info', color: '#6f7874' },
+  FAULT: { label: '故障', tag: 'danger', color: '#b9413d' },
+  MAINTENANCE: { label: '维护中', tag: 'warning', color: '#a86917' }
 }
 
 export const stationStatusMap = {
-  RUNNING: { label: '运行中', tag: 'success', color: '#27865d' },
-  MAINTENANCE: { label: '维护中', tag: 'warning', color: '#c5841b' },
-  OFFLINE: { label: '停运', tag: 'info', color: '#7f8c86' }
+  RUNNING: { label: '运行中', tag: 'success', color: '#59615e' },
+  MAINTENANCE: { label: '维护中', tag: 'warning', color: '#a86917' },
+  OFFLINE: { label: '停运', tag: 'info', color: '#6f7874' }
 }
 
 export const alarmTypeMap = {
   HIGH_TEMPERATURE: '温度过高',
   VOLTAGE_ABNORMAL: '电压异常',
   LOW_SOC: 'SOC 过低',
-  LOW_SOH: 'SOH 过低',
+  LOW_SOH: '监测 SOH 过低',
   DEVICE_OFFLINE: '设备离线',
   DEVICE_FAULT: '设备故障'
 }

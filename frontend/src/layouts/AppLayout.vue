@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark"><el-icon><Lightning /></el-icon></div>
+        <div class="brand-mark" aria-hidden="true"><el-icon><Lightning /></el-icon></div>
         <div>
           <div class="brand-name">ESS Insight</div>
           <div class="brand-sub">储能运行与寿命管理</div>
@@ -119,8 +119,8 @@ onBeforeUnmount(() => {
         <SideNav />
       </div>
       <div class="sidebar-foot">
-        <strong>第一阶段 · 模拟数据演示</strong>
-        运行监测与寿命评估平台
+        <strong>演示环境</strong>
+        <span>模拟数据 · 非生产接入</span>
       </div>
     </aside>
 
@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
       class="mobile-drawer"
     >
       <div class="brand">
-        <div class="brand-mark"><el-icon><Lightning /></el-icon></div>
+        <div class="brand-mark" aria-hidden="true"><el-icon><Lightning /></el-icon></div>
         <div>
           <div class="brand-name">ESS Insight</div>
           <div class="brand-sub">储能运行与寿命管理</div>
@@ -155,13 +155,17 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="topbar-right">
-          <div class="live-indicator">
-            <span class="live-dot" :class="{ running: simulationRunning }" />
-            {{ simulationRunning ? '模拟采集运行中' : '模拟采集已暂停' }}
+          <div
+            class="live-indicator"
+            :aria-label="simulationRunning ? '模拟采集运行中' : '模拟采集已暂停'"
+          >
+            <span class="live-dot" :class="{ running: simulationRunning }" aria-hidden="true" />
+            <span class="live-label">{{ simulationRunning ? '模拟采集运行中' : '模拟采集已暂停' }}</span>
+            <span class="live-compact">{{ simulationRunning ? '采集中' : '已暂停' }}</span>
           </div>
           <span class="topbar-date">{{ todayText }}</span>
           <el-dropdown trigger="click" @command="handleCommand">
-            <button class="user-chip">
+            <button class="user-chip" type="button" aria-label="打开个人中心菜单">
               <span class="user-avatar">{{ avatarText }}</span>
               <span class="user-meta">
                 <strong>{{ user?.realName || user?.username }}</strong>

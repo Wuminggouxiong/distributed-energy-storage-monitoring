@@ -77,7 +77,7 @@ public class MaintenanceOrderService {
     }
 
     @Transactional
-    public MaintenanceOrderVO create(OrderCreateRequest request, Long creatorId) {
+    public MaintenanceOrderVO create(OrderCreateRequest request, LoginUser creator) {
         EnergyDevice device = deviceService.requireDevice(request.deviceId());
         if (request.alarmId() != null) {
             AlarmRecord alarm = alarmRecordMapper.selectById(request.alarmId());
@@ -90,6 +90,9 @@ public class MaintenanceOrderService {
         }
         if (request.assigneeId() != null) {
             validateAssignee(request.assigneeId());
+            if (!creator.hasRole("ADMIN") && !request.assigneeId().equals(creator.userId())) {
+                throw new BusinessException(403, "运维人员只能将工单分配给自己");
+            }
         }
 
         MaintenanceOrder order = new MaintenanceOrder();
@@ -101,10 +104,10 @@ public class MaintenanceOrderService {
         order.setStatus("PENDING");
         order.setPriority(request.priority());
         order.setAssigneeId(request.assigneeId());
-        order.setCreatedBy(creatorId);
+        order.setCreatedBy(creator.userId());
         orderMapper.insert(order);
 
-        addRecordInternal(order.getId(), creatorId, "CREATE",
+        addRecordInternal(order.getId(), creator.userId(), "CREATE",
                 request.assigneeId() == null ? "创建运维工单" : "创建运维工单并分配处理人员");
         alarmService.markProcessing(request.alarmId());
         return detail(order.getId());
@@ -112,17 +115,34 @@ public class MaintenanceOrderService {
 
     @Transactional
     public MaintenanceOrderVO assign(Long id, OrderAssignRequest request, LoginUser operator) {
-        MaintenanceOrder order = requireOrder(id);
-        assertCanOperate(order, operator);
-        if (isTerminal(order.getStatus())) {
+        MaintenanceOrder snapshot = requireOrder(id);
+        if (isTerminal(snapshot.getStatus())) {
             throw BusinessException.conflict("已完成或已取消的工单不能重新分配");
         }
         SysUser assignee = validateAssignee(request.assigneeId());
-        order.setAssigneeId(request.assigneeId());
-        if ("PENDING".equals(order.getStatus())) {
-            order.setStatus("PROCESSING");
+        if (!operator.hasRole("ADMIN")) {
+            if (!request.assigneeId().equals(operator.userId())) {
+                throw new BusinessException(403, "运维人员只能领取未分配工单给本人");
+            }
+            int updated = orderMapper.claimIfUnassigned(id, operator.userId());
+            if (updated == 0) {
+                MaintenanceOrder latest = requireOrder(id);
+                if (isTerminal(latest.getStatus())) {
+                    throw BusinessException.conflict("已完成或已取消的工单不能领取");
+                }
+                throw BusinessException.conflict("工单已被其他运维人员领取或分配，请刷新后重试");
+            }
+            addRecordInternal(id, operator.userId(), "CLAIM", "领取未分配工单");
+            return detail(id);
         }
-        orderMapper.updateById(order);
+        int updated = orderMapper.assignIfActive(id, request.assigneeId());
+        if (updated == 0) {
+            MaintenanceOrder latest = requireOrder(id);
+            if (isTerminal(latest.getStatus())) {
+                throw BusinessException.conflict("已完成或已取消的工单不能再分配");
+            }
+            throw BusinessException.conflict("工单状态已变化，请刷新后重试");
+        }
         addRecordInternal(id, operator.userId(), "ASSIGN", "工单分配给 " + assignee.getRealName());
         return detail(id);
     }
@@ -135,15 +155,18 @@ public class MaintenanceOrderService {
         if (target.equals(order.getStatus())) {
             return detail(id);
         }
-        Set<String> allowed = ALLOWED_TRANSITIONS.getOrDefault(order.getStatus(), Set.of());
+        String expectedStatus = order.getStatus();
+        Set<String> allowed = ALLOWED_TRANSITIONS.getOrDefault(expectedStatus, Set.of());
         if (!allowed.contains(target)) {
-            throw BusinessException.badRequest("工单状态不能从 " + order.getStatus() + " 变更为 " + target);
+            throw BusinessException.badRequest("工单状态不能从 " + expectedStatus + " 变更为 " + target);
         }
-        order.setStatus(target);
-        if ("COMPLETED".equals(target)) {
-            order.setCompletedAt(LocalDateTime.now());
+        LocalDateTime completedAt = "COMPLETED".equals(target) ? LocalDateTime.now() : null;
+        int updated = operator.hasRole("ADMIN")
+                ? orderMapper.updateStatusAsAdmin(id, expectedStatus, target, completedAt)
+                : orderMapper.updateStatusAsAssignee(id, expectedStatus, target, completedAt, operator.userId());
+        if (updated == 0) {
+            throw BusinessException.conflict("工单状态或处理人已发生变化，请刷新后重试");
         }
-        orderMapper.updateById(order);
         String content = request.note() == null || request.note().isBlank()
                 ? "工单状态更新为 " + target
                 : request.note().trim();
@@ -156,7 +179,10 @@ public class MaintenanceOrderService {
 
     @Transactional
     public MaintenanceOrderVO addRecord(Long id, MaintenanceRecordRequest request, LoginUser operator) {
-        MaintenanceOrder order = requireOrder(id);
+        MaintenanceOrder order = orderMapper.selectByIdForUpdate(id);
+        if (order == null) {
+            throw BusinessException.notFound("运维工单不存在");
+        }
         assertCanOperate(order, operator);
         if (isTerminal(order.getStatus())) {
             throw BusinessException.conflict("已完成或已取消的工单不能追加处理记录");
@@ -179,8 +205,8 @@ public class MaintenanceOrderService {
             throw BusinessException.badRequest("运维人员不存在或已被禁用");
         }
         List<String> roles = userRoleMapper.selectRoleCodesByUserId(assigneeId);
-        if (!roles.contains("OPERATOR") && !roles.contains("ADMIN")) {
-            throw BusinessException.badRequest("指定用户不是运维人员");
+        if (!roles.contains("OPERATOR")) {
+            throw BusinessException.badRequest("工单处理人仅允许启用状态的运维人员");
         }
         return user;
     }
@@ -189,7 +215,10 @@ public class MaintenanceOrderService {
         if (operator.hasRole("ADMIN")) {
             return;
         }
-        if (order.getAssigneeId() == null || order.getAssigneeId().equals(operator.userId())) {
+        if (order.getAssigneeId() == null) {
+            throw new BusinessException(403, "请先领取工单后再处理");
+        }
+        if (order.getAssigneeId().equals(operator.userId())) {
             return;
         }
         throw new BusinessException(403, "只能处理分配给自己的运维工单");

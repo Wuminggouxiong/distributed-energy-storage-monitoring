@@ -126,7 +126,7 @@ public class MonitoringService {
         if (start.isAfter(end)) {
             throw BusinessException.badRequest("开始时间不能晚于结束时间");
         }
-        int safeLimit = limit == null ? 1000 : Math.max(1, Math.min(limit, 2000));
+        Integer safeLimit = limit == null ? null : Math.max(1, Math.min(limit, 100_000));
         return batteryDataMapper.selectHistory(deviceId, start, end, safeLimit).stream()
                 .map(ViewMapper::batteryData)
                 .toList();

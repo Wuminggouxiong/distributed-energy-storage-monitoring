@@ -19,9 +19,17 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -179,6 +187,195 @@ class BusinessFlowIntegrationTest {
                 "region", "华东", "address", "测试地址", "installedCapacityMw", 10,
                 "commissionDate", "2025-01-01", "status", "RUNNING");
         requestJson(post("/api/stations"), managerToken, stationBody, 403);
+    }
+
+    @Test
+    void enforcesOrderClaimRulesAndReturnsCompleteHistoryWindow() throws Exception {
+        JsonNode adminLogin = login("admin", "Admin@123");
+        JsonNode operatorLogin = login("operator", "Operator@123");
+        JsonNode operator2Login = login("operator2", "Operator@123");
+        String adminToken = adminLogin.path("data").path("token").asText();
+        String operatorToken = operatorLogin.path("data").path("token").asText();
+        String operator2Token = operator2Login.path("data").path("token").asText();
+        long adminId = adminLogin.path("data").path("user").path("id").asLong();
+        long operatorId = operatorLogin.path("data").path("user").path("id").asLong();
+        long operator2Id = operator2Login.path("data").path("user").path("id").asLong();
+        String suffix = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+
+        Map<String, Object> stationBody = new LinkedHashMap<>();
+        stationBody.put("stationName", "工单权限测试站-" + suffix);
+        stationBody.put("stationCode", "RULE-ST-" + suffix);
+        stationBody.put("region", "华东");
+        stationBody.put("address", "权限测试路1号");
+        stationBody.put("installedCapacityMw", 20);
+        stationBody.put("commissionDate", "2025-03-01");
+        stationBody.put("status", "RUNNING");
+        long stationId = requestJson(post("/api/stations"), adminToken, stationBody, 200)
+                .path("data").path("id").asLong();
+
+        Map<String, Object> deviceBody = new LinkedHashMap<>();
+        deviceBody.put("stationId", stationId);
+        deviceBody.put("deviceCode", "RULE-BAT-" + suffix);
+        deviceBody.put("deviceName", "工单权限测试电池舱");
+        deviceBody.put("deviceType", "BATTERY");
+        deviceBody.put("model", "TEST-280Ah");
+        deviceBody.put("ratedCapacity", 280);
+        deviceBody.put("commissionedAt", "2025-03-02");
+        deviceBody.put("status", "ONLINE");
+        long deviceId = requestJson(post("/api/devices"), adminToken, deviceBody, 200)
+                .path("data").path("id").asLong();
+
+        requestJson(post("/api/monitoring/simulation/collect"), adminToken, null, 200);
+        requestJson(post("/api/monitoring/simulation/collect"), adminToken, null, 200);
+        requestJson(post("/api/monitoring/simulation/collect"), adminToken, null, 200);
+        JsonNode fullHistory = requestJson(get("/api/monitoring/devices/{id}/history", deviceId), adminToken, null, 200);
+        assertThat(fullHistory.path("data").size()).isEqualTo(3);
+        JsonNode limitedHistory = requestJson(get("/api/monitoring/devices/{id}/history", deviceId)
+                .param("limit", "1"), adminToken, null, 200);
+        assertThat(limitedHistory.path("data").size()).isEqualTo(1);
+
+        JsonNode assignees = requestJson(get("/api/users/assignees"), adminToken, null, 200).path("data");
+        assertThat(assignees.findValuesAsText("roleNames")).allMatch(role -> role.contains("运维人员") && !role.contains("管理员"));
+        assertThat(assignees.findValuesAsText("id")).doesNotContain(String.valueOf(adminId));
+
+        Map<String, Object> orderBody = new LinkedHashMap<>();
+        orderBody.put("deviceId", deviceId);
+        orderBody.put("title", "未分配工单-" + suffix);
+        orderBody.put("description", "验证领取与处理权限");
+        orderBody.put("priority", "MEDIUM");
+        long orderId = requestJson(post("/api/orders"), adminToken, orderBody, 200).path("data").path("id").asLong();
+
+        requestJson(put("/api/orders/{id}/assign", orderId), operatorToken, Map.of("assigneeId", operator2Id), 403);
+        requestJson(put("/api/orders/{id}/status", orderId), operatorToken,
+                Map.of("status", "PROCESSING", "note", "未领取直接处理"), 403);
+        requestJson(post("/api/orders/{id}/records", orderId), operatorToken,
+                Map.of("actionType", "NOTE", "content", "未领取直接记录"), 403);
+
+        JsonNode claimed = requestJson(put("/api/orders/{id}/assign", orderId), operatorToken,
+                Map.of("assigneeId", operatorId), 200).path("data");
+        assertThat(claimed.path("status").asText()).isEqualTo("PENDING");
+        assertThat(claimed.path("assigneeId").asLong()).isEqualTo(operatorId);
+        assertThat(claimed.path("records").get(claimed.path("records").size() - 1).path("actionType").asText())
+                .isEqualTo("CLAIM");
+
+        requestJson(put("/api/orders/{id}/status", orderId), operatorToken,
+                Map.of("status", "PROCESSING", "note", "领取后开始处理"), 200);
+        requestJson(put("/api/orders/{id}/assign", orderId), operatorToken,
+                Map.of("assigneeId", operator2Id), 403);
+
+        JsonNode reassigned = requestJson(put("/api/orders/{id}/assign", orderId), adminToken,
+                Map.of("assigneeId", operator2Id), 200).path("data");
+        assertThat(reassigned.path("assigneeId").asLong()).isEqualTo(operator2Id);
+        requestJson(put("/api/orders/{id}/status", orderId), operatorToken,
+                Map.of("status", "COMPLETED", "note", "非本人处理"), 403);
+        requestJson(put("/api/orders/{id}/status", orderId), operator2Token,
+                Map.of("status", "COMPLETED", "note", "已由领取人完成处理"), 200);
+
+        Map<String, Object> adminAsAssignee = new LinkedHashMap<>(orderBody);
+        adminAsAssignee.put("title", "管理员处理人测试-" + suffix);
+        adminAsAssignee.put("assigneeId", adminId);
+        requestJson(post("/api/orders"), adminToken, adminAsAssignee, 400);
+
+        requestJson(delete("/api/devices/{id}", deviceId), adminToken, null, 200);
+        requestJson(delete("/api/stations/{id}", stationId), adminToken, null, 200);
+    }
+
+    @Test
+    void concurrentOperatorsCannotBothClaimTheSameOrder() throws Exception {
+        JsonNode adminLogin = login("admin", "Admin@123");
+        JsonNode operatorLogin = login("operator", "Operator@123");
+        JsonNode operator2Login = login("operator2", "Operator@123");
+        String adminToken = adminLogin.path("data").path("token").asText();
+        String operatorToken = operatorLogin.path("data").path("token").asText();
+        String operator2Token = operator2Login.path("data").path("token").asText();
+        long operatorId = operatorLogin.path("data").path("user").path("id").asLong();
+        long operator2Id = operator2Login.path("data").path("user").path("id").asLong();
+        String suffix = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+
+        Map<String, Object> stationBody = new LinkedHashMap<>();
+        stationBody.put("stationName", "并发领取测试站-" + suffix);
+        stationBody.put("stationCode", "RACE-ST-" + suffix);
+        stationBody.put("region", "华东");
+        stationBody.put("address", "并发测试路1号");
+        stationBody.put("installedCapacityMw", 20);
+        stationBody.put("commissionDate", "2025-03-01");
+        stationBody.put("status", "RUNNING");
+        long stationId = requestJson(post("/api/stations"), adminToken, stationBody, 200)
+                .path("data").path("id").asLong();
+
+        Map<String, Object> deviceBody = new LinkedHashMap<>();
+        deviceBody.put("stationId", stationId);
+        deviceBody.put("deviceCode", "RACE-BAT-" + suffix);
+        deviceBody.put("deviceName", "并发领取测试电池舱");
+        deviceBody.put("deviceType", "BATTERY");
+        deviceBody.put("model", "TEST-280Ah");
+        deviceBody.put("ratedCapacity", 280);
+        deviceBody.put("commissionedAt", "2025-03-02");
+        deviceBody.put("status", "ONLINE");
+        long deviceId = requestJson(post("/api/devices"), adminToken, deviceBody, 200)
+                .path("data").path("id").asLong();
+
+        Map<String, Object> orderBody = new LinkedHashMap<>();
+        orderBody.put("deviceId", deviceId);
+        orderBody.put("title", "并发领取工单-" + suffix);
+        orderBody.put("description", "验证两个运维人员同时领取时只有一个成功");
+        orderBody.put("priority", "HIGH");
+        long orderId = requestJson(post("/api/orders"), adminToken, orderBody, 200)
+                .path("data").path("id").asLong();
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Integer> statuses = Collections.synchronizedList(new ArrayList<>());
+        try {
+            List<Future<?>> futures = List.of(
+                    pool.submit(claimTask(orderId, operatorToken, operatorId, ready, start, statuses)),
+                    pool.submit(claimTask(orderId, operator2Token, operator2Id, ready, start, statuses))
+            );
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            for (Future<?> future : futures) {
+                future.get(10, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        statuses.sort(Integer::compareTo);
+        assertThat(statuses).containsExactly(200, 409);
+        JsonNode detail = requestJson(get("/api/orders/{id}", orderId), adminToken, null, 200).path("data");
+        long assigneeId = detail.path("assigneeId").asLong();
+        assertThat(List.of(operatorId, operator2Id)).contains(assigneeId);
+        int claimRecords = 0;
+        for (JsonNode record : detail.path("records")) {
+            if ("CLAIM".equals(record.path("actionType").asText())) {
+                claimRecords++;
+            }
+        }
+        assertThat(claimRecords).isEqualTo(1);
+
+        requestJson(put("/api/orders/{id}/status", orderId), adminToken,
+                Map.of("status", "CANCELLED", "note", "并发测试清理"), 200);
+        requestJson(delete("/api/devices/{id}", deviceId), adminToken, null, 200);
+        requestJson(delete("/api/stations/{id}", stationId), adminToken, null, 200);
+    }
+
+    private Runnable claimTask(long orderId, String token, long operatorId, CountDownLatch ready,
+                               CountDownLatch start, List<Integer> statuses) {
+        return () -> {
+            try {
+                ready.countDown();
+                start.await(5, TimeUnit.SECONDS);
+                MvcResult result = mockMvc.perform(put("/api/orders/{id}/assign", orderId)
+                                .header("Authorization", bearer(token))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsBytes(Map.of("assigneeId", operatorId))))
+                        .andReturn();
+                statuses.add(result.getResponse().getStatus());
+            } catch (Exception ex) {
+                throw new RuntimeException(ex);
+            }
+        };
     }
 
     private JsonNode login(String username, String password) throws Exception {

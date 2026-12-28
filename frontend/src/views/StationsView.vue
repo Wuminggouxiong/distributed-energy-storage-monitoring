@@ -1,9 +1,13 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Plus, Refresh, Search, View } from '@element-plus/icons-vue'
 import { stationApi } from '../api'
 import { useAuth } from '../stores/auth'
+import QueryStateBanner from '../components/QueryStateBanner.vue'
+import DetailErrorState from '../components/DetailErrorState.vue'
+import { useQueryState } from '../composables/useQueryState'
+import { useDetailDrawer } from '../composables/useDetailDrawer'
 import {
   deviceStatusMap, dictLabel, dictTag, formatNumber, formatTime, stationStatusMap
 } from '../utils/dict'
@@ -12,11 +16,14 @@ const { hasAnyRole } = useAuth()
 const isAdmin = hasAnyRole(['ADMIN'])
 const regions = ['华东', '华北', '华南', '华中', '西南', '西北', '东北']
 
-const loading = ref(false)
+const loading = ref(true)
+const { error: queryError, lastSuccessAt, beginRequest, isCurrentRequest, markSuccess, markFailure, hasUsableData } = useQueryState()
 const rows = ref([])
+const showData = computed(() => hasUsableData(rows.value.length))
 const total = ref(0)
 const page = reactive({ pageNum: 1, pageSize: 10 })
 const filters = reactive({ keyword: '', region: '', status: '' })
+let lastQueryKey = null
 
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增电站')
@@ -42,12 +49,21 @@ const rules = {
   status: [{ required: true, message: '请选择运行状态', trigger: 'change' }]
 }
 
-const drawerVisible = ref(false)
-const drawerLoading = ref(false)
-const selectedStation = ref(null)
-const stationDevices = ref([])
+const {
+  visible: drawerVisible, loading: drawerLoading, detail: stationDetail, error: drawerError,
+  open: openStationDrawer, retry: retryStationDrawer, close: closeStationDrawer
+} = useDetailDrawer()
+const selectedStation = computed(() => stationDetail.value?.station || null)
+const stationDevices = computed(() => stationDetail.value?.devices || [])
 
 async function loadData() {
+  const requestId = beginRequest()
+  const queryKey = JSON.stringify([page.pageNum, page.pageSize, filters.keyword, filters.region, filters.status])
+  if (queryKey !== lastQueryKey) {
+    rows.value = []
+    total.value = 0
+    lastQueryKey = queryKey
+  }
   loading.value = true
   try {
     const result = await stationApi.page({
@@ -56,11 +72,15 @@ async function loadData() {
       keyword: filters.keyword || undefined,
       region: filters.region || undefined,
       status: filters.status || undefined
-    })
+    }, { silent: true })
+    if (!isCurrentRequest(requestId)) return
     rows.value = result.records
     total.value = result.total
+    markSuccess(new Date(), requestId)
+  } catch (error) {
+    markFailure(error, requestId)
   } finally {
-    loading.value = false
+    if (isCurrentRequest(requestId)) loading.value = false
   }
 }
 
@@ -130,15 +150,10 @@ async function submitForm() {
 }
 
 async function viewStation(row) {
-  drawerVisible.value = true
-  drawerLoading.value = true
-  try {
-    const [detail, devices] = await Promise.all([stationApi.detail(row.id), stationApi.devices(row.id)])
-    selectedStation.value = detail
-    stationDevices.value = devices
-  } finally {
-    drawerLoading.value = false
-  }
+  await openStationDrawer(row.id, async (id) => {
+    const [station, devices] = await Promise.all([stationApi.detail(id), stationApi.devices(id)])
+    return { station, devices }
+  })
 }
 
 async function removeStation(row) {
@@ -164,10 +179,17 @@ onMounted(loadData)
         <p>维护电站基础信息、装机容量与运行状态，并查看每座电站下属设备。</p>
       </div>
       <div class="page-actions">
-        <el-button :icon="Refresh" @click="loadData">刷新</el-button>
+        <el-button :icon="Refresh" :loading="loading" @click="loadData">刷新</el-button>
         <el-button v-if="isAdmin" type="primary" :icon="Plus" @click="openCreate">新增电站</el-button>
       </div>
     </div>
+    <QueryStateBanner
+      :error="queryError"
+      :last-success-at="showData ? lastSuccessAt : null"
+      :loading="loading"
+      title="电站列表刷新失败"
+      @retry="loadData"
+    />
 
     <section class="surface-panel">
       <div class="filter-bar">
@@ -195,43 +217,51 @@ onMounted(loadData)
         <el-button @click="resetFilters">重置</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" min-height="420">
-        <el-table-column label="电站" min-width="210">
+      <div
+        class="data-list-region"
+        v-loading="loading"
+        :element-loading-text="showData ? '正在刷新…' : '加载中…'"
+        :element-loading-background="showData ? 'rgba(255, 255, 255, 0.62)' : 'rgba(255, 255, 255, 0.86)'"
+        :aria-busy="loading"
+      >
+      <div v-if="showData" class="desktop-table-wrap">
+      <el-table :data="rows" min-height="420">
+        <el-table-column label="电站" min-width="180">
           <template #default="{ row }">
             <div class="cell-title">{{ row.stationName }}</div>
             <div class="cell-sub mono">{{ row.stationCode }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="地区 / 地址" min-width="230">
+        <el-table-column label="地区 / 地址" min-width="180">
           <template #default="{ row }">
             <div>{{ row.region }}</div>
             <div class="cell-sub">{{ row.address }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="装机容量" width="120" align="right">
+        <el-table-column label="装机容量" width="105" align="right">
           <template #default="{ row }">
             <span class="number">{{ formatNumber(row.installedCapacityMw, 1) }}</span>
             <span class="muted"> MW</span>
           </template>
         </el-table-column>
-        <el-table-column label="设备概况" width="145">
+        <el-table-column label="设备概况" width="115">
           <template #default="{ row }">
             <div>{{ row.deviceCount }} 台设备</div>
             <div class="cell-sub">在线 {{ row.onlineDeviceCount }} 台</div>
           </template>
         </el-table-column>
-        <el-table-column prop="commissionDate" label="建设时间" width="120" />
-        <el-table-column label="运行状态" width="105">
+        <el-table-column prop="commissionDate" label="建设时间" width="105" />
+        <el-table-column label="运行状态" width="90">
           <template #default="{ row }">
             <el-tag :type="dictTag(stationStatusMap, row.status)" effect="light">
               {{ dictLabel(stationStatusMap, row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="更新时间" width="165">
+        <el-table-column label="更新时间" width="150">
           <template #default="{ row }">{{ formatTime(row.updatedAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="225" fixed="right">
+        <el-table-column label="操作" width="210" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" :icon="View" @click="viewStation(row)">详情</el-button>
             <el-button v-if="isAdmin" link type="primary" :icon="Edit" @click="openEdit(row)">编辑</el-button>
@@ -239,8 +269,41 @@ onMounted(loadData)
           </template>
         </el-table-column>
       </el-table>
+      </div>
 
-      <div class="table-pagination">
+      <div v-if="showData" class="mobile-record-list">
+        <article v-for="row in rows" :key="row.id" class="mobile-record-card">
+          <div class="mobile-record-head">
+            <div>
+              <strong>{{ row.stationName }}</strong>
+              <span class="mono">{{ row.stationCode }}</span>
+            </div>
+            <el-tag :type="dictTag(stationStatusMap, row.status)" effect="light" size="small">
+              {{ dictLabel(stationStatusMap, row.status) }}
+            </el-tag>
+          </div>
+          <div class="mobile-record-meta">
+            <span>{{ row.region }} · {{ row.address }}</span>
+            <span>装机容量：{{ formatNumber(row.installedCapacityMw, 1) }} MW</span>
+            <span>设备：{{ row.deviceCount }} 台，在线 {{ row.onlineDeviceCount }} 台</span>
+          </div>
+          <div class="mobile-record-foot">
+            <span class="muted">更新于 {{ formatTime(row.updatedAt) }}</span>
+            <div>
+              <el-button link type="primary" :icon="View" @click="viewStation(row)">详情</el-button>
+              <el-button v-if="isAdmin" link type="primary" :icon="Edit" @click="openEdit(row)">编辑</el-button>
+              <el-button v-if="isAdmin" link type="danger" :icon="Delete" @click="removeStation(row)">删除</el-button>
+            </div>
+          </div>
+        </article>
+        <el-empty v-if="!loading && !rows.length" description="暂无电站数据" :image-size="72" />
+      </div>
+
+      <div v-if="!showData && !loading" class="empty-block" style="min-height: 320px">
+        <el-empty description="电站数据暂不可用，请重新请求" :image-size="76" />
+      </div>
+
+      <div v-if="showData" class="table-pagination">
         <el-pagination
           v-model:current-page="page.pageNum"
           v-model:page-size="page.pageSize"
@@ -250,6 +313,7 @@ onMounted(loadData)
           @current-change="loadData"
           @size-change="search"
         />
+      </div>
       </div>
     </section>
 
@@ -308,9 +372,10 @@ onMounted(loadData)
       </template>
     </el-dialog>
 
-    <el-drawer v-model="drawerVisible" size="min(760px, 96vw)" title="电站详情">
+    <el-drawer v-model="drawerVisible" size="min(760px, 96vw)" title="电站详情" @closed="closeStationDrawer">
       <div v-loading="drawerLoading" style="min-height: 360px">
-        <template v-if="selectedStation">
+        <DetailErrorState v-if="drawerError && !drawerLoading" :error="drawerError" @retry="retryStationDrawer" />
+        <template v-else-if="selectedStation">
           <div class="detail-grid">
             <div class="detail-item"><label>电站名称</label><div>{{ selectedStation.stationName }}</div></div>
             <div class="detail-item"><label>电站编号</label><div class="mono">{{ selectedStation.stationCode }}</div></div>
@@ -348,7 +413,7 @@ onMounted(loadData)
                   </el-tag>
                 </template>
               </el-table-column>
-              <el-table-column label="SOC / SOH" width="120">
+              <el-table-column label="SOC / 监测 SOH" width="135">
                 <template #default="{ row }">
                   <template v-if="row.latestData">
                     {{ formatNumber(row.latestData.soc, 1) }}% / {{ formatNumber(row.latestData.soh, 2) }}%

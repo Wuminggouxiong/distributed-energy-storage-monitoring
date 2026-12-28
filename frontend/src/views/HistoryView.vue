@@ -4,7 +4,9 @@ import { useRoute } from 'vue-router'
 import { Refresh, Search } from '@element-plus/icons-vue'
 import { deviceApi, monitoringApi } from '../api'
 import LineChart from '../components/LineChart.vue'
-import { buildMetricOption, metricDefinitions, metricByKey } from '../utils/metrics'
+import QueryStateBanner from '../components/QueryStateBanner.vue'
+import { useQueryState } from '../composables/useQueryState'
+import { buildMetricOption, buildMetricTrendSummary, metricDefinitions, metricByKey } from '../utils/metrics'
 import { deviceStatusMap, dictLabel, formatNumber, formatTime, toLocalIso } from '../utils/dict'
 
 const route = useRoute()
@@ -15,9 +17,13 @@ const rangeType = ref('24')
 const dateRange = ref([])
 const metric = ref('soc')
 const rows = ref([])
-const loading = ref(false)
+const loading = ref(true)
 const tablePage = reactive({ pageNum: 1, pageSize: 10 })
+const { error: queryError, lastSuccessAt, beginRequest, isCurrentRequest, markSuccess, markFailure, hasUsableData } = useQueryState()
+const showData = computed(() => hasUsableData(rows.value.length))
 let searchTimer
+let lastQueryKey = null
+let devicesRequestId = 0
 
 const stationOptions = computed(() => {
   const map = new Map()
@@ -33,27 +39,41 @@ const filteredDevices = computed(() =>
 const selectedDevice = computed(() => devices.value.find((item) => item.id === deviceId.value) || null)
 const metricInfo = computed(() => metricByKey(metric.value))
 const chartOption = computed(() => buildMetricOption(rows.value, metric.value))
+const rangeLabel = computed(() => rangeType.value === 'custom' ? '自定义区间' : `最近 ${rangeType.value} 小时`)
+const chartTitle = computed(() => `${selectedDevice.value?.deviceName || '当前电池组'} ${metricInfo.value.label} 变化趋势（${rangeLabel.value}）`)
+const chartSummary = computed(() => buildMetricTrendSummary(rows.value, metric.value, { rangeLabel: rangeLabel.value }))
 const pagedRows = computed(() => {
   const start = (tablePage.pageNum - 1) * tablePage.pageSize
   return rows.value.slice(start, start + tablePage.pageSize)
 })
 const summary = computed(() => {
   if (!rows.value.length) return null
-  const values = rows.value.map((row) => Number(row[metric.value]))
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const latest = values[values.length - 1]
+  let min = Infinity
+  let max = -Infinity
+  let latest = null
+  let count = 0
+  for (const row of rows.value) {
+    const value = Number(row[metric.value])
+    if (!Number.isFinite(value)) continue
+    min = Math.min(min, value)
+    max = Math.max(max, value)
+    latest = value
+    count += 1
+  }
+  if (latest === null) return null
   const info = metricInfo.value
   return {
     latest: `${formatNumber(latest, info.digits)} ${info.unit}`,
     min: `${formatNumber(min, info.digits)} ${info.unit}`,
     max: `${formatNumber(max, info.digits)} ${info.unit}`,
-    count: values.length
+    count
   }
 })
 
 async function loadDevices() {
-  const result = await deviceApi.page({ pageNum: 1, pageSize: 500, deviceType: 'BATTERY' })
+  const current = ++devicesRequestId
+  const result = await deviceApi.page({ pageNum: 1, pageSize: 500, deviceType: 'BATTERY' }, { silent: true })
+  if (current !== devicesRequestId) return
   devices.value = result.records
   const queryId = Number(route.query.deviceId)
   if (devices.value.some((item) => item.id === queryId)) {
@@ -76,17 +96,41 @@ function resolveRange() {
 async function loadData() {
   if (!deviceId.value) {
     rows.value = []
+    lastQueryKey = null
     return
+  }
+  const requestId = beginRequest()
+  const { start, end } = resolveRange()
+  const requestedDeviceId = deviceId.value
+  const queryKey = JSON.stringify([requestedDeviceId, start.getTime(), end.getTime()])
+  if (queryKey !== lastQueryKey) {
+    rows.value = []
+    lastQueryKey = queryKey
   }
   loading.value = true
   try {
-    const { start, end } = resolveRange()
-    rows.value = await monitoringApi.history(deviceId.value, {
+    const result = await monitoringApi.history(requestedDeviceId, {
       startTime: toLocalIso(start),
-      endTime: toLocalIso(end),
-      limit: 2000
-    })
+      endTime: toLocalIso(end)
+    }, { silent: true })
+    if (!isCurrentRequest(requestId)) return
+    rows.value = result
     tablePage.pageNum = 1
+    markSuccess(new Date(), requestId)
+  } catch (error) {
+    markFailure(error, requestId)
+  } finally {
+    if (isCurrentRequest(requestId)) loading.value = false
+  }
+}
+
+async function retryLoad() {
+  loading.value = true
+  try {
+    if (!devices.value.length) await loadDevices()
+    await loadData()
+  } catch (error) {
+    markFailure(error)
   } finally {
     loading.value = false
   }
@@ -113,8 +157,14 @@ watch(metric, () => {
 })
 
 onMounted(async () => {
-  await loadDevices()
-  await loadData()
+  try {
+    await loadDevices()
+    await loadData()
+  } catch (error) {
+    markFailure(error)
+  } finally {
+    loading.value = false
+  }
 })
 </script>
 
@@ -129,6 +179,13 @@ onMounted(async () => {
         <el-button :icon="Refresh" :loading="loading" @click="loadData">刷新</el-button>
       </div>
     </div>
+    <QueryStateBanner
+      :error="queryError"
+      :last-success-at="showData ? lastSuccessAt : null"
+      :loading="loading"
+      title="历史数据查询失败"
+      @retry="retryLoad"
+    />
 
     <section class="surface-panel history-filter">
       <div class="filter-bar">
@@ -182,7 +239,7 @@ onMounted(async () => {
       <div class="panel-head chart-head">
         <div>
           <h3>{{ metricInfo.label }}变化曲线</h3>
-          <small>时间范围：{{ rangeType === 'custom' ? '自定义区间' : `最近 ${rangeType} 小时` }}</small>
+          <small>时间范围：{{ rangeLabel }}</small>
         </div>
         <el-radio-group v-model="metric" size="small">
           <el-radio-button v-for="item in metricDefinitions" :key="item.key" :value="item.key">
@@ -190,11 +247,28 @@ onMounted(async () => {
           </el-radio-button>
         </el-radio-group>
       </div>
-      <div class="panel-body">
-        <LineChart v-if="rows.length" :option="chartOption" :loading="loading" height="360px" />
-        <div v-else class="empty-block" style="min-height: 360px">
+      <div
+        class="panel-body"
+        v-loading="loading && !rows.length"
+        :element-loading-text="showData ? '正在加载趋势数据…' : '正在加载历史数据…'"
+        element-loading-background="rgba(255, 255, 255, 0.86)"
+        :aria-busy="loading && !rows.length"
+      >
+        <LineChart
+          v-if="rows.length"
+          :option="chartOption"
+          :title="chartTitle"
+          :summary="chartSummary"
+          :loading="loading"
+          height="360px"
+        />
+        <div v-else-if="showData && !loading" class="empty-block" style="min-height: 360px">
           <el-empty description="所选时间范围内暂无运行数据" :image-size="84" />
         </div>
+        <div v-else-if="!showData && !loading" class="empty-block" style="min-height: 360px">
+          <el-empty description="历史数据暂不可用，请重新请求" :image-size="84" />
+        </div>
+        <div v-else class="empty-block" style="min-height: 360px" />
       </div>
     </section>
 
@@ -202,44 +276,87 @@ onMounted(async () => {
       <div class="panel-head">
         <div>
           <h3>原始采样记录</h3>
-          <small>共 {{ rows.length }} 条，按采集时间升序排列</small>
+          <small v-if="showData">共 {{ rows.length }} 条，按采集时间升序排列</small>
+          <small v-else-if="loading">正在加载采样记录…</small>
+          <small v-else>采样记录暂不可用</small>
         </div>
       </div>
-      <el-table v-loading="loading" :data="pagedRows" size="small">
-        <el-table-column label="采集时间" width="168">
-          <template #default="{ row }">{{ formatTime(row.collectTime) }}</template>
-        </el-table-column>
-        <el-table-column label="电压 (V)" align="right">
-          <template #default="{ row }">{{ formatNumber(row.voltage, 2) }}</template>
-        </el-table-column>
-        <el-table-column label="电流 (A)" align="right">
-          <template #default="{ row }">{{ formatNumber(row.current, 2) }}</template>
-        </el-table-column>
-        <el-table-column label="温度 (℃)" align="right">
-          <template #default="{ row }">{{ formatNumber(row.temperature, 2) }}</template>
-        </el-table-column>
-        <el-table-column label="SOC (%)" align="right">
-          <template #default="{ row }">{{ formatNumber(row.soc, 2) }}</template>
-        </el-table-column>
-        <el-table-column label="监测 SOH (%)" align="right">
-          <template #default="{ row }">{{ formatNumber(row.soh, 2) }}</template>
-        </el-table-column>
-        <el-table-column label="功率 (kW)" align="right">
-          <template #default="{ row }">{{ formatNumber(row.power, 2) }}</template>
-        </el-table-column>
-        <el-table-column label="累计循环" align="right">
-          <template #default="{ row }">{{ formatNumber(row.cycleCount, 2) }}</template>
-        </el-table-column>
-      </el-table>
-      <div class="table-pagination">
-        <el-pagination
-          v-model:current-page="tablePage.pageNum"
-          v-model:page-size="tablePage.pageSize"
-          :total="rows.length"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next"
-          size="small"
-        />
+      <div
+        class="data-list-region"
+        v-loading="loading"
+        :element-loading-text="showData ? '正在刷新数据…' : '正在加载历史数据…'"
+        :element-loading-background="showData ? 'rgba(255, 255, 255, 0.62)' : 'rgba(255, 255, 255, 0.86)'"
+        :aria-busy="loading"
+      >
+        <div v-if="showData" class="desktop-table-wrap">
+          <el-table :data="pagedRows" size="small">
+            <el-table-column label="采集时间" width="168">
+              <template #default="{ row }">{{ formatTime(row.collectTime) }}</template>
+            </el-table-column>
+            <el-table-column label="电压 (V)" align="right">
+              <template #default="{ row }">{{ formatNumber(row.voltage, 2) }}</template>
+            </el-table-column>
+            <el-table-column label="电流 (A)" align="right">
+              <template #default="{ row }">{{ formatNumber(row.current, 2) }}</template>
+            </el-table-column>
+            <el-table-column label="温度 (℃)" align="right">
+              <template #default="{ row }">{{ formatNumber(row.temperature, 2) }}</template>
+            </el-table-column>
+            <el-table-column label="SOC (%)" align="right">
+              <template #default="{ row }">{{ formatNumber(row.soc, 2) }}</template>
+            </el-table-column>
+            <el-table-column label="监测 SOH (%)" align="right">
+              <template #default="{ row }">{{ formatNumber(row.soh, 2) }}</template>
+            </el-table-column>
+            <el-table-column label="功率 (kW)" align="right">
+              <template #default="{ row }">{{ formatNumber(row.power, 2) }}</template>
+            </el-table-column>
+            <el-table-column label="累计循环" align="right">
+              <template #default="{ row }">{{ formatNumber(row.cycleCount, 2) }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <div v-if="showData" class="mobile-record-list history-record-list">
+          <article
+            v-for="(row, index) in pagedRows"
+            :key="row.id || index"
+            class="mobile-record-card history-record-card"
+          >
+            <div class="mobile-record-head">
+              <div>
+                <strong>{{ formatTime(row.collectTime) }}</strong>
+              </div>
+            </div>
+            <div class="history-card-primary">
+              <div><span>SOC</span><b>{{ formatNumber(row.soc, 2) }}%</b></div>
+              <div><span>监测 SOH</span><b>{{ formatNumber(row.soh, 2) }}%</b></div>
+              <div><span>温度</span><b>{{ formatNumber(row.temperature, 2) }} ℃</b></div>
+            </div>
+            <div class="mobile-record-metrics history-card-secondary">
+              <span>电压 <b>{{ formatNumber(row.voltage, 2) }} V</b></span>
+              <span>电流 <b>{{ formatNumber(row.current, 2) }} A</b></span>
+              <span>功率 <b>{{ formatNumber(row.power, 2) }} kW</b></span>
+              <span>累计循环 <b>{{ formatNumber(row.cycleCount, 2) }}</b></span>
+            </div>
+          </article>
+          <el-empty v-if="!loading && !pagedRows.length" description="暂无原始采样记录" :image-size="72" />
+        </div>
+
+        <div v-if="!showData && !loading" class="empty-block" style="min-height: 320px">
+          <el-empty description="历史数据暂不可用，请重新请求" :image-size="76" />
+        </div>
+
+        <div v-if="showData" class="table-pagination">
+          <el-pagination
+            v-model:current-page="tablePage.pageNum"
+            v-model:page-size="tablePage.pageSize"
+            :total="rows.length"
+            :page-sizes="[10, 20, 50, 100]"
+            layout="total, sizes, prev, pager, next"
+            size="small"
+          />
+        </div>
       </div>
     </section>
   </div>
@@ -256,8 +373,8 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 18px;
-  border-top: 1px solid var(--line);
-  background: #f8faf8;
+  border-top: 1px solid var(--ni-border-default);
+  background: var(--ni-surface-2);
 }
 
 .history-device-strip > div:first-child {
@@ -268,25 +385,69 @@ onMounted(async () => {
 }
 
 .history-device-strip .mono {
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ni-text-muted);
+  font-size: var(--ni-text-xs);
 }
 
 .history-summary {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ni-text-muted);
+  font-family: var(--ni-font-mono);
+  font-size: var(--ni-text-xs);
 }
 
 .history-summary b {
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  color: var(--ni-text-primary);
+  font-family: var(--ni-font-data);
+  font-size: var(--ni-text-base);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .chart-head {
   flex-wrap: wrap;
+}
+
+.history-record-card .mobile-record-head strong {
+  font-size: var(--ni-text-sm);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.history-card-primary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ni-border-default);
+}
+
+.history-card-primary > div {
+  min-width: 0;
+}
+
+.history-card-primary span {
+  display: block;
+  color: var(--ni-text-muted);
+  font-size: var(--ni-text-xs);
+}
+
+.history-card-primary b {
+  display: block;
+  margin-top: 2px;
+  color: var(--ni-text-primary);
+  font-family: var(--ni-font-data);
+  font-size: var(--ni-text-md);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.history-card-secondary {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--ni-border-default);
 }
 
 @media (max-width: 800px) {
