@@ -40,5 +40,10 @@ Thumbs.db
 # Local design experiments
 prototypes/
 
+# Local-only project documents
+/DESIGN.md
+/PRODUCT.md
+/开发文档.md
+
 # Backups
 *.bak
