@@ -1,143 +1,353 @@
 # 分布式储能电站运行监测与寿命评估管理系统
 
-## 项目简介
+> 以电站与设备管理为基础，以运行数据监测为核心，以电池寿命评估为特色。
 
-本项目是“分布式储能电站运行监测与寿命评估管理系统”的第一阶段实现，面向课程设计与 Java Web 学习场景。系统采用前后端分离架构，围绕以下业务形成可运行、可演示、可验证的闭环：
+**dess-lms** 是一个基于 Vue 3、Spring Boot 和 MySQL 的前后端分离管理系统。项目围绕储能电站日常运维场景，将设备档案、运行监测、异常告警、运维工单和 SOH/RUL 评估整合为一套可运行、可验证的业务闭环。
 
-> 用户登录 → 管理电站与设备 → 模拟采集运行数据 → 实时/历史监测 → 自动检测并合并告警 → 运维人员处理告警 → 创建并完成工单 → 基于历史数据计算 SOH、估算 RUL → 查看评估报告与首页统计
+> **当前版本边界：** 不接入真实储能硬件。运行数据与容量测量值由模拟采集器生成并写入 MySQL；采集接口为后续 MQTT、Modbus 接入预留扩展空间。SOH/RUL 模型用于演示，不代表工业级电池寿命预测结论。
 
-第一阶段不接入真实储能硬件，运行数据由**模拟采集器**生成并真实写入 MySQL；系统架构已为后续接入 MQTT、Modbus 等真实采集方式保留接口边界。
+## 项目概览
 
-## 技术栈
+| 维度 | 当前实现 |
+| --- | --- |
+| 业务视图 | 10 个：登录、运行总览、电站、设备、实时监测、历史数据、告警、寿命评估、运维工单、用户与权限 |
+| 权限模型 | `ADMIN`、`OPERATOR`、`MANAGER` 三类角色，共 4 个演示账号 |
+| 核心模块 | 认证授权、档案管理、模拟采集、运行监测、告警、运维工单、SOH/RUL 评估、运行总览 |
+| 自动化验证 | 16 个后端测试 + 20 个前端 Node 测试 |
+| 技术形态 | Spring Boot 单体后端 + Vue 3 SPA + MySQL，前后端通过 REST API 解耦 |
+
+---
+
+## 系统展示
+
+建议按以下顺序展示真实页面截图：
+
+1. 运行总览：设备可用性、告警摘要、监测 SOH、健康度排名与趋势；
+2. 实时监测：模拟控制、异常注入、最新采样与指标曲线；
+3. 告警管理：告警去重结果、处理抽屉与工单联动；
+4. 寿命评估：容量法 SOH、历史衰减曲线、回归拟合与 RUL 状态。
+
+<!-- 将真实页面截图放入 docs/screenshots/ 后，可在此添加 Markdown 图片：
+![运行总览](docs/screenshots/dashboard.png)
+![实时监测](docs/screenshots/monitoring.png)
+![告警管理](docs/screenshots/alarms.png)
+![寿命评估](docs/screenshots/assessment.png)
+-->
+
+---
+
+## 核心功能
+
+| 模块 | 主要能力 |
+| --- | --- |
+| 认证与权限 | JWT 登录、退出登录、个人资料与密码修改；用户、角色、启用/禁用及管理员重置密码；统一 `401`/`403` 响应 |
+| 电站与设备 | 电站及 `BATTERY`/`BMS`/`PCS` 设备档案筛选、分页、增删改查；逻辑删除与关联约束 |
+| 运行监测 | 在线电池组周期采集；最新值、历史区间、趋势与原始采样查询；采集启停、立即采集和异常注入 |
+| 异常告警 | 温度、电压、SOC、SOH 和设备状态告警；重复异常合并、等级升级、人工处理及工单联动 |
+| 运维工单 | 创建、分配/领取、状态流转、处理记录时间线、并发领取保护及告警联动 |
+| 寿命评估 | 容量法 SOH、历史评估快照、衰减曲线、线性回归 RUL 估算及模型状态说明 |
+| 运行总览 | 电站/设备/在线/故障统计、待处理告警、平均监测 SOH、状态分布、健康度排名与趋势 |
+
+### 业务闭环
+
+```text
+电站与设备档案 → 模拟采集 → 实时监测 / 历史数据
+                         │
+                         ▼
+                      异常告警
+                         │
+                         ▼
+                  运维工单与维修记录
+                         │
+                         ▼
+                    完成并关闭告警
+
+运行数据与容量测量 → SOH 评估 → RUL 趋势估算 → 运行总览
+```
+
+## 工程亮点
+
+| 技术问题 | 实现方案 | 关键位置 |
+| --- | --- | --- |
+| 无状态认证与权限隔离 | Spring Security + JWT 过滤器 + `@PreAuthorize` + Service 归属校验 | `security/`、`controller/`、`service/` |
+| 工单并发领取 | 数据库条件更新校验 `assignee_id IS NULL AND status='PENDING'`，受影响行数为 0 时返回冲突 | `MaintenanceOrderMapper` |
+| 状态流转一致性 | 事务 + 预期状态条件更新；管理员与处理人使用不同 SQL 约束 | `MaintenanceOrderService` |
+| 告警重复触发 | `FOR UPDATE` 查询未关闭告警，合并触发次数并只升不降地更新等级 | `AlarmRecordMapper`、`AlarmService` |
+| 采集实现可替换 | `SimulationDataCollector` 隔离采集与容量测量能力 | `simulation/`、`AssessmentService` |
+| 前端异步一致性 | 请求序号隔离过期响应；详情抽屉单独处理切换、失败和重试 | `useQueryState`、`useDetailDrawer` |
+| 时序数据可读性 | 采样缺口识别、趋势判定、ECharts LTTB 降采样与无障碍摘要 | `metrics.js`、`LineChart.vue` |
+| 评估口径可追溯 | 区分监测 SOH 与容量法 SOH；每次评估保存参数、拟合指标和模型状态 | `SohCalculator`、`RulPredictor`、`battery_assessment` |
+
+---
+
+## 技术架构
+
+### 技术栈
 
 | 层次 | 技术 |
 | --- | --- |
-| 后端 | Java 17、Spring Boot 3.3.5、Spring MVC、Spring Validation、Spring Security 6、JWT、MyBatis-Plus 3.5.7 |
-| 数据库 | MySQL 8.x（开发和验证环境为 MySQL 8.4） |
-| 前端 | Vue 3.5、Vite 8、Element Plus 2.8、Axios、ECharts 6、Vue Router 4 |
-| 测试 | JUnit 5、Spring Boot Test、MockMvc、MySQL 测试库 |
-| 构建 | Maven Wrapper（`mvnw` / `mvnw.cmd`）、npm |
+| 后端 | Java 17、Spring Boot 3.3.5、Spring MVC、Spring Validation、Spring Security 6 |
+| 认证与数据访问 | JWT（JJWT 0.12.6）、MyBatis-Plus 3.5.7、Maven Wrapper |
+| 数据库 | MySQL 8.x，InnoDB、utf8mb4、外键与组合索引 |
+| 前端 | Vue 3.5、Vite 8、Element Plus 2.8、Vue Router 4、Axios |
+| 可视化与样式 | ECharts 6、自定义设计令牌、Manrope / Barlow Semi Condensed / IBM Plex Mono |
+| 测试与构建 | JUnit 5、Spring Boot Test、MockMvc、MySQL 集成测试、Node 内置测试运行器、npm |
 
-## 项目结构
-
-```text
-dess-lms/
-├─ backend/                              Spring Boot 后端
-│  ├─ .mvn/                              Maven Wrapper 配置
-│  ├─ mvnw / mvnw.cmd                    Maven Wrapper 启动脚本
-│  ├─ pom.xml
-│  └─ src/
-│     ├─ main/java/com/desslms/
-│     │  ├─ algorithm/                  SOH 计算器、RUL 线性回归预测器
-│     │  ├─ common/                     统一响应、分页、异常处理
-│     │  ├─ config/                     安全、MyBatis-Plus、演示数据初始化
-│     │  ├─ controller/                 REST 接口
-│     │  ├─ dto/                        请求参数对象及校验
-│     │  ├─ entity/                     数据库实体
-│     │  ├─ mapper/                     MyBatis-Plus Mapper 与查询 SQL
-│     │  ├─ security/                   JWT、认证过滤器、退出登录黑名单
-│     │  ├─ service/                    业务服务
-│     │  ├─ simulation/                 模拟状态机、采集器、定时调度
-│     │  └─ vo/                         前端展示对象
-│     ├─ main/resources/
-│     │  ├─ application.yml
-│     │  └─ application-test.yml
-│     └─ test/java/com/desslms/          单元测试与接口集成测试
-├─ frontend/                             Vue 3 前端
-│  ├─ src/
-│  │  ├─ api/                            Axios 封装与接口模块
-│  │  ├─ components/                     SideNav、LineChart 等复用组件
-│  │  ├─ layouts/                        后台管理布局与个人中心
-│  │  ├─ router/                         路由与角色守卫
-│  │  ├─ stores/                         登录状态
-│  │  ├─ styles/                         全局设计变量与响应式样式
-│  │  ├─ utils/                          字典、格式化、ECharts 指标配置
-│  │  └─ views/                          登录、仪表盘及 9 个业务页面
-│  ├─ package.json
-│  └─ vite.config.js
-├─ sql/
-│  ├─ schema.sql                         核心表、索引、外键与约束
-│  └─ data.sql                           默认角色与加密测试账号
-├─ 开发文档.md                            原始需求与开发说明
-└─ README.md
-```
-
-## 数据库初始化
-
-### 方式一：启动时自动初始化（推荐）
-
-`backend/src/main/resources/application.yml` 默认数据源为：
+### 架构总览
 
 ```text
-jdbc:mysql://127.0.0.1:3306/dess_lms?createDatabaseIfNotExist=true...
-用户名：root
-密码：root
+Vue 3 SPA
+  ├─ Router guards / reactive auth store
+  ├─ Axios interceptors（JWT、统一解包、401 处理）
+  └─ Views / composables / ECharts
+               │ HTTP / JSON（/api）
+               ▼
+Spring Security Filter Chain
+  ├─ JWT 解析与进程内退出黑名单
+  ├─ 无状态 SecurityContext
+  └─ 统一 401 / 403 JSON
+               ▼
+Controller（参数校验、权限注解）
+               ▼
+Service（业务编排、事务、状态约束）
+  ├─ SimulationScheduler → MonitoringService
+  │                          ├─ SimulationDataCollector
+  │                          ├─ AlarmService
+  │                          └─ AssessmentService
+  ├─ SohCalculator / RulPredictor
+  └─ Mapper（MyBatis-Plus + 条件 SQL）
+               ▼
+             MySQL
 ```
 
-启动后端时会自动完成：
+后端采用经典分层结构，并保持以下职责边界：
 
-1. 创建 `dess_lms` 数据库；
-2. 执行 `sql/schema.sql` 创建表和索引；
-3. 执行 `sql/data.sql` 写入 3 个角色和 4 个默认测试账号；
-4. 若 `station` 表为空且 `app.demo-data.enabled=true`，由 `DemoDataInitializer` 写入演示电站、设备、历史监测数据、评估记录、告警与工单。
+- **Controller**：HTTP 参数绑定、Bean Validation、角色入口控制与统一响应；
+- **Service**：业务规则、事务边界、状态流转、归属校验与跨模块编排；
+- **Mapper**：分页联表查询、统计聚合、行锁与条件更新；
+- **DTO / VO / Entity**：请求、展示与持久化模型分离；
+- **Algorithm**：SOH 计算与 RUL 回归保持独立、可单测；
+- **Simulation**：状态生成、采集调度、运行开关与业务编排解耦。
 
-如果本机 MySQL 账号不同，可通过环境变量覆盖，无需修改源码：
+---
 
-```powershell
-$env:DB_USERNAME = "root"
-$env:DB_PASSWORD = "你的密码"
-$env:DB_URL = "jdbc:mysql://127.0.0.1:3306/dess_lms?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false"
+## 技术实现详解
+
+### 1. 认证、授权与统一接口
+
+认证链路采用无状态 JWT：
+
+1. 登录成功后签发包含用户 ID、用户名和角色列表的 Token；
+2. `JwtAuthenticationFilter` 解析 `Authorization: Bearer <token>`，将角色转换为 `ROLE_*` 权限并写入 `SecurityContext`；
+3. Controller 使用 `@PreAuthorize` 控制角色入口，Service 再校验工单归属等资源级权限；
+4. `RestAuthenticationEntryPoint` 与 `RestAccessDeniedHandler` 返回统一 JSON 结构；
+5. 退出登录将 Token 写入当前进程黑名单，重启后清空，生产环境应迁移到 Redis。
+
+权限控制不是只依赖前端隐藏按钮：路由守卫负责交互体验，后端接口与 Service 校验才是最终权限边界。`MANAGER` 可读取业务数据但不可执行写操作；`ADMIN` 保留全部业务管理权限；`OPERATOR` 的操作范围受角色和工单归属共同限制。
+
+接口成功响应统一为：
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {}
+}
 ```
 
-### 方式二：手工导入 SQL
+分页数据统一包含 `records`、`total`、`pageNum`、`pageSize`。`GlobalExceptionHandler` 统一处理参数错误、业务异常、数据完整性冲突、无权限与未预期异常，并映射为 `400`、`403`、`404`、`409`、`500`。
 
-先创建数据库：
+### 2. 模拟采集与状态恢复
+
+```text
+Spring Task（fixedDelay）
+  → SimulationRuntime 是否运行
+  → MonitoringService.collectOnce()
+      → AtomicBoolean 防止调度与手动采集重入
+      → 查询 ONLINE 的 BATTERY 设备
+      → SimulationDataCollector.collect(device)
+      → 写入 battery_data
+      → AlarmService.evaluateBatteryData(data)
+      → 累计有效周期，按配置触发自动评估
+```
+
+- 默认采集间隔 5 秒、首次延迟 8 秒，仅为 `ONLINE` 的电池组生成采样；
+- 每台设备维护独立 `DeviceState`，SOC、电流方向、电压、温度、功率、循环次数和容量衰减相互关联；
+- 服务重启时从最近一条监测数据和评估记录恢复 SOC、温度、循环次数与实际容量；
+- `AtomicBoolean.compareAndSet(false, true)` 防止定时任务与“立即采集”并发重入；
+- 异常注入只允许在线电池组，支持 `HIGH_TEMPERATURE`、`LOW_SOC`、`LOW_SOH`，在后续采集周期生效并按周期计数释放；低 SOH 注入会同步降低模拟实际容量；
+- 默认每 12 个有效采集周期评估一次，可通过配置关闭。
+
+采集与容量测量都通过 `SimulationDataCollector` 进入业务层，因此接入真实设备时可新增 MQTT/Modbus 适配器，而不改 Controller 和评估流程。
+
+### 3. 告警去重与关闭规则
+
+`AlarmService.raiseOrUpdate` 在事务中查询同一 `device_id + alarm_type` 且状态为 `PENDING`/`PROCESSING` 的记录。Mapper 使用 `FOR UPDATE` 锁定未关闭告警，避免同一采集链路重复插入；存在时更新最近触发时间、实际值、消息和 `trigger_count`，等级只升不降。
+
+| 告警场景 | 默认条件 |
+| --- | --- |
+| `HIGH_TEMPERATURE` | 温度 ≥ 45℃；≥ 55℃ 升级为 `CRITICAL` |
+| `VOLTAGE_ABNORMAL` | 电压 ≤ 42V 或 ≥ 60V |
+| `LOW_SOC` | SOC ≤ 15% |
+| `LOW_SOH` | 监测 SOH ≤ 80% |
+| `DEVICE_OFFLINE` | 设备状态为 `OFFLINE` |
+| `DEVICE_FAULT` | 设备状态为 `FAULT` |
+
+关闭策略区分三种来源：
+
+- 人工处理：`ADMIN`/`OPERATOR` 将未关闭告警标记为 `RESOLVED` 或 `IGNORED`；
+- 工单联动：关联工单完成时自动解决尚未关闭的关联告警；
+- 设备恢复：设备由 `OFFLINE`/`FAULT` 恢复为 `ONLINE` 时，自动关闭对应状态告警。
+
+温度、电压、SOC、SOH 等数据告警在采样恢复后不会自动关闭，以避免一次瞬时恢复掩盖仍需人工确认的异常。以上阈值仅用于演示，不是实际电池工程整定值。
+
+### 4. 工单事务、状态机与并发控制
+
+```text
+PENDING ──→ PROCESSING ──→ COMPLETED
+   │             │
+   └─────────────┴──────→ CANCELLED
+```
+
+- `COMPLETED`、`CANCELLED` 为终态，不能再次分配、变更状态或追加记录；
+- 工单关联设备，可选关联同一设备的告警；创建关联工单时，告警由 `PENDING` 进入 `PROCESSING`；
+- 管理员可分配和重新分配未终结工单；运维人员只能领取未分配工单给自己，并处理本人负责的工单；
+- 工单处理人只允许启用状态且具有 `OPERATOR` 角色的用户。
+
+并发领取没有依赖 JVM 锁，而是使用数据库原子条件更新：
 
 ```sql
-CREATE DATABASE IF NOT EXISTS dess_lms
-  DEFAULT CHARACTER SET utf8mb4
-  COLLATE utf8mb4_0900_ai_ci;
+UPDATE maintenance_order
+SET assignee_id = #{assigneeId}
+WHERE id = #{id}
+  AND assignee_id IS NULL
+  AND status = 'PENDING'
 ```
 
-然后依次导入：
+只有一个请求能得到 `1` 的受影响行数，其他并发请求得到 `0` 并返回 `409`。状态更新同样携带预期状态，运维人员版本还要求 `assignee_id` 匹配；追加处理记录时使用 `SELECT ... FOR UPDATE`。因此状态校验、流转、记录时间线和告警关闭处于一致的事务边界内。
 
-```bash
-mysql -u root -p dess_lms < sql/schema.sql
-mysql -u root -p dess_lms < sql/data.sql
+### 5. SOH 与 RUL 模型
+
+项目区分两种 SOH 口径：
+
+- **监测 SOH**：模拟采集写入 `battery_data.soh`，用于低 SOH 告警、平均监测 SOH 和健康度排名；
+- **容量法 SOH**：执行评估时由 `SohCalculator` 按容量公式计算并保留 4 位小数，结果独立保存到 `battery_assessment`。
+
+```text
+容量法 SOH(%) = 实际可用容量(Ah) / 额定容量(Ah) × 100
 ```
 
-只导入 SQL 后，业务表演示数据为空；直接启动后端会自动补充演示数据。
+`RulPredictor` 对历史评估点和本次评估点做最小二乘线性回归：
 
-### 核心数据表
+```text
+SOH = a + b × n
+80% 演示寿命终点
+预计终点循环 = (80 - a) / b
+剩余循环 = max(预计终点循环 - 当前循环, 0)
+剩余天数 = 剩余循环 / 平均每日循环
+```
 
-| 表名 | 用途 |
+| 模型状态 | 判定条件 | 输出策略 |
+| --- | --- | --- |
+| `REACHED_END_OF_LIFE` | 当前 SOH ≤ 80%，或拟合终点已到达 | 剩余循环与天数按 0 |
+| `INSUFFICIENT_DATA` | 输入点少于 5 个，或循环次数无变化 | 不输出有限 RUL |
+| `NOT_DECAYING` | 斜率 `b ≥ 0` | 不输出有限 RUL |
+| `UNRELIABLE_TREND` | `R² < 0.6` | 不输出有限 RUL |
+| `EXCESSIVE_RANGE` | 剩余循环超过 50,000 次 | 不输出有限 RUL |
+| `OK` | 满足模型约束 | 输出估算循环与天数 |
+
+执行新评估时，平均每日循环由首尾评估记录的循环差与时间差估算；历史不足 2 条、跨度不足 6 小时或循环次数未增加时，回退为 `1.00 次/天`。每次评估都保存实际/额定容量、SOH、累计循环、拟合截距、斜率、`R²`、预测状态和说明，便于后续追溯和升级模型。
+
+> 当前实际可用容量仍来自模拟器；80% 终点、最小样本数、`R²` 门槛和预测范围均为演示参数，不是真实电池检测或工业级预测结论。
+
+### 6. 前端工程与数据可视化
+
+前端没有停留在“请求后渲染”的简单流程，而是针对实时监控场景处理了常见异步问题：
+
+- **认证状态**：轻量 `reactive` store 持久化 Token 与用户信息；Axios 请求拦截器自动添加 JWT，响应拦截器统一解包并处理 `401`；
+- **过期响应隔离**：`useQueryState` 为每次查询递增请求序号，旧请求后返回时不能覆盖新查询的 loading、错误和数据状态；
+- **详情竞态处理**：`useDetailDrawer` 在切换记录时清空旧内容、忽略旧响应，并支持失败后重试同一记录；
+- **采样缺口识别**：综合当前间隔、前序间隔和后续采样节奏，区分真实断点与采样频率切换，并在图表中插入断点；
+- **趋势摘要**：仅在有效点数量、时间跨度和变化幅度均满足条件时判断上升/下降，否则明确标记数据不足、时间过短、持平或趋势不明确；
+- **大数据量图表**：数据密集时隐藏数据点、启用 LTTB 降采样和 large 模式，超大数据量关闭动画；
+- **组件生命周期**：`LineChart` 使用 `ResizeObserver` 响应容器变化，卸载时断开观察器并释放 ECharts 实例；
+- **可访问性与设计系统**：图表提供 `role="img"` 和文本摘要；颜色、字体、间距由 `tokens.css` 与 `DESIGN.md` 统一定义。
+
+---
+
+## 数据模型与接口
+
+### 核心关系
+
+```text
+sys_user N ─ N sys_role
+
+station 1 ─ N energy_device
+energy_device 1 ─ N battery_data
+             1 ─ N battery_assessment
+             1 ─ N alarm_record
+             1 ─ N maintenance_order
+
+alarm_record 1 ─ N maintenance_order（可选关联，alarm_id 可为空）
+maintenance_order 1 ─ N maintenance_record
+```
+
+### 表与关键技术设计
+
+| 领域 | 表 | 设计要点 |
+| --- | --- | --- |
+| 用户权限 | `sys_user`、`sys_role`、`sys_user_role` | 用户角色多对多；BCrypt 密码；逻辑删除 |
+| 储能档案 | `station`、`energy_device` | 唯一编号、外键归属、逻辑删除；设备类型与状态组合索引 |
+| 运行采样 | `battery_data` | `device_id + collect_time` 联合索引；保存电压、电流、温度、SOC、监测 SOH、功率与循环次数 |
+| 异常告警 | `alarm_record` | `device_id + alarm_status + alarm_type` 支撑去重查询；保存首次/最近触发、次数与处理信息 |
+| 寿命评估 | `battery_assessment` | 每次评估独立留存，不覆盖历史；保存拟合参数、RUL 和模型状态 |
+| 运维工单 | `maintenance_order`、`maintenance_record` | 工单状态、优先级、处理人和完成时间；处理记录按时间线保留 |
+
+电站、设备、用户采用逻辑删除；运行数据、评估和工单记录不会被档案更新级联删除。电站存在设备时不可删除，设备存在未关闭告警或未完成工单时不可删除。
+
+### 主要接口前缀
+
+| 模块 | 前缀 |
 | --- | --- |
-| `sys_user` / `sys_role` / `sys_user_role` | 用户、角色及多对多关系 |
-| `station` | 储能电站档案 |
-| `energy_device` | 电池组（BATTERY）、BMS、PCS 设备档案 |
-| `battery_data` | 运行监测历史数据，`device_id + collect_time` 联合索引 |
-| `alarm_record` | 异常告警及去重、处理信息 |
-| `battery_assessment` | 每次 SOH/RUL 评估的独立历史结果 |
-| `maintenance_order` | 关联设备、告警、处理人的运维工单 |
-| `maintenance_record` | 工单处理过程记录 |
+| 健康检查 | `/api/health`（公开） |
+| 登录与个人中心 | `/api/auth` |
+| 用户、角色与工单候选人 | `/api/users`、`/api/roles` |
+| 电站与设备 | `/api/stations`、`/api/devices` |
+| 运行监测与模拟控制 | `/api/monitoring` |
+| 告警 | `/api/alarms` |
+| 寿命评估 | `/api/assessments` |
+| 运维工单 | `/api/orders` |
+| 首页统计 | `/api/dashboard/overview` |
 
-电站、设备和用户采用逻辑删除；设备删除前会检查未关闭告警和未完成工单。运行数据、评估记录和工单记录不会因为档案更新而丢失。
+---
 
-## 启动方式
+## 快速开始
 
 ### 环境要求
 
-- Java 17 或以上
-- MySQL 8.x，且 MySQL 服务已启动
-- Node.js 20.19+ 或 22.12+（本项目在 Node 24 下验证）
-- 不需要全局安装 Maven，项目自带 Wrapper
+- JDK 17 或更高版本；
+- MySQL 8.x，服务已启动；
+- Node.js 20.19+ 或 22.12+（当前已在 Node 24 环境验证）；
+- 无需全局安装 Maven，后端使用 Maven Wrapper。
 
-### 1. 启动后端
+### 1. 配置数据库（可选）
+
+默认连接 `127.0.0.1:3306/dess_lms`，用户名和密码均为 `root`，JDBC URL 启用自动建库。账号不同时，在启动后端前设置：
+
+```powershell
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "你的 MySQL 密码"
+$env:JWT_SECRET = "请替换为至少 32 字节的随机密钥"
+```
+
+Linux / macOS 可使用 `export` 设置同名环境变量。
+
+### 2. 启动后端
 
 Windows PowerShell：
 
 ```powershell
-cd E:\dess-lms\backend
+cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -148,266 +358,202 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-默认后端地址：`http://127.0.0.1:8080`  
+默认地址：`http://127.0.0.1:8080`
+
 健康检查：`GET http://127.0.0.1:8080/api/health`
 
-### 2. 启动前端
+首次启动自动执行 `sql/schema.sql` 与 `sql/data.sql`；业务库为空且演示数据开启时，继续写入 3 座电站、10 台设备、288 条历史采样以及评估、告警和工单数据。
 
-另开一个终端：
+### 3. 启动前端
 
-```powershell
-cd E:\dess-lms\frontend
+另开终端：
+
+```bash
+cd frontend
 npm install
 npm run dev
 ```
 
-访问：`http://127.0.0.1:5173`
+访问 `http://127.0.0.1:5173`。Vite 开发服务器将 `/api` 代理到 `http://127.0.0.1:8080`；修改后端端口时需同步调整 `frontend/vite.config.js`。
 
-Vite 已将 `/api` 代理到 `http://127.0.0.1:8080`，前端无需额外配置跨域地址。
-
-### 3. 生产构建
+### 4. 生产构建
 
 ```powershell
 cd backend
 .\mvnw.cmd clean package
+```
 
-cd ..\frontend
+```powershell
+cd frontend
 npm run build
 ```
 
-后端产物为 `backend/target/dess-lms-backend-1.0.0.jar`；前端产物位于 `frontend/dist/`。
+后端产物为 `backend/target/dess-lms-backend-1.0.0.jar`，前端产物位于 `frontend/dist/`。部署时将 `dist` 作为静态站点托管，并把同源 `/api` 反向代理到后端；开发服务器代理不会随静态产物生效。
 
-## 默认测试账号
+### 关键技术配置
 
-密码均以 BCrypt 哈希形式存储，数据库中不保存明文。
+| 配置 | 默认值 | 说明 |
+| --- | --- | --- |
+| `SERVER_PORT` | `8080` | 后端端口 |
+| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | 本机 `dess_lms` / `root` / `root` | 数据源配置 |
+| `JWT_SECRET` | 内置演示密钥 | 正式使用必须覆盖，长度至少 32 字节 |
+| `app.jwt.expiration-ms` | `28800000` | Token 有效期，默认 8 小时 |
+| `DEMO_DATA_ENABLED` | `true` | 业务库为空时是否生成演示数据 |
+| `MONITORING_ENABLED` | `true` | 启动时模拟采集是否默认运行 |
+| `monitoring.interval-ms` | `5000` | 采集间隔 |
+| `monitoring.assessment-every-ticks` | `12` | 自动评估周期，`0` 为关闭 |
+| `monitoring.thresholds.*` | 45 / 55 / 42 / 60 / 15 / 80 | 温度、电压、SOC、SOH 演示阈值 |
 
-| 角色 | 用户名 | 默认密码 | 主要权限 |
+第一阶段不提供运行时配置页面，配置统一位于 `backend/src/main/resources/application.yml`，可通过环境变量或 Spring 外部配置覆盖。
+
+---
+
+## 默认演示账号
+
+默认密码以 BCrypt 哈希存储，仅用于本地演示。
+
+| 角色 | 用户名 | 默认密码 | 权限概述 |
 | --- | --- | --- | --- |
-| 管理员 | `admin` | `Admin@123` | 用户、电站、设备、采集控制，以及查看和处理全部业务 |
-| 运维人员 | `operator` | `Operator@123` | 查看运行数据、处理告警、创建和处置被分配的工单 |
-| 运维人员 | `operator2` | `Operator@123` | 同上，用于验证工单分配约束 |
-| 管理人员 | `manager` | `Manager@123` | 查看仪表盘、档案、监测、告警、评估报告和工单，不可修改 |
+| 管理员 `ADMIN` | `admin` | `Admin@123` | 全部业务与用户、角色管理 |
+| 运维人员 `OPERATOR` | `operator` | `Operator@123` | 设备状态操作、立即采集、异常注入、评估、告警处理及本人负责工单 |
+| 运维人员 `OPERATOR` | `operator2` | `Operator@123` | 与 `operator` 相同，用于验证工单并发领取与归属隔离 |
+| 管理人员 `MANAGER` | `manager` | `Manager@123` | 业务只读访问，不含用户与角色管理 |
 
-> 以上账号仅用于课程演示。实际部署前必须修改默认密码与 `JWT_SECRET`。
+正式使用前必须修改默认密码、数据库凭据和 `JWT_SECRET`。
 
-## 核心功能说明
+---
 
-### 1. 登录与权限
+## 测试与质量保障
 
-- `POST /api/auth/login` 校验用户名、密码、账号状态与角色，成功后签发 JWT。
-- Spring Security 过滤器保护除登录和健康检查外的全部接口。
-- `@PreAuthorize` 在方法与接口层控制管理员、运维人员、管理人员权限。
-- 未登录返回统一 `401` 结构，无权限返回统一 `403` 结构。
-- 退出登录会把当前 Token 放入进程内黑名单；生产环境可替换为 Redis。
-- 用户可在右上角“个人中心”修改姓名、手机号、邮箱和密码；管理员可维护用户、角色、状态和重置密码。
-
-### 2. 电站与设备管理
-
-- 电站支持分页、按名称/编号、地区、状态筛选，以及新增、编辑、逻辑删除和详情查看。
-- 设备支持分页、按电站、类型、状态筛选，以及新增、编辑、逻辑删除和状态更新。
-- 电站下仍有设备时不允许删除电站；设备有未关闭告警或未完成工单时不允许删除。
-- 设备类型包括 `BATTERY`、`BMS`、`PCS`；只有电池组提供 SOC/SOH 等监测与寿命评估。
-- 设备状态包括 `ONLINE`、`OFFLINE`、`FAULT`、`MAINTENANCE`。切换为离线或故障时自动生成状态告警；恢复在线时自动关闭对应状态告警。
-
-### 3. 运行监测与模拟采集
-
-- 模拟采集默认每 5 秒执行一次，由 Spring Task 调度，也可在“实时监测”页面启动、暂停或立即采集。
-- 只为 `device_type=BATTERY` 且状态为 `ONLINE` 的设备生成正常运行数据。
-- 数据持久化后，前端从后端查询最新值与历史区间数据，使用 ECharts 展示电压、电流、温度、SOC、监测 SOH、功率六类曲线。
-- 历史数据页面支持电站/设备筛选、最近 6/24/72 小时或自定义时间范围、指标切换和原始采样表分页。
-- 实时监测页面会定时拉取最新值；页面的“模拟异常”菜单可注入高温、低 SOC、低 SOH 三类异常，便于演示自动告警。
-
-### 4. 异常告警与去重
-
-演示阈值集中在 `application.yml` 的 `monitoring.thresholds` 中：
-
-| 告警 | 触发条件 | 等级 |
-| --- | --- | --- |
-| `HIGH_TEMPERATURE` | 温度 ≥ 45℃；≥ 55℃ 升级为严重 | 一般 / 严重 |
-| `VOLTAGE_ABNORMAL` | 电压 ≤ 42V 或 ≥ 60V | 严重 |
-| `LOW_SOC` | SOC ≤ 15% | 一般 |
-| `LOW_SOH` | 监测 SOH ≤ 80% | 严重 |
-| `DEVICE_OFFLINE` | 设备状态切换为离线 | 一般 |
-| `DEVICE_FAULT` | 设备状态切换为故障 | 严重 |
-
-以上阈值仅用于模拟演示，不代表任何真实电池型号的工程整定值。
-
-告警去重规则：采集判定异常时，查询同一 `device_id + alarm_type` 且状态为 `PENDING` 或 `PROCESSING` 的记录；若存在，只更新最近触发时间、实际值、消息、等级（只升不降）和 `trigger_count + 1`，不会每次采集都新增记录。运维人员可处理为 `RESOLVED` 或 `IGNORED`。
-
-### 5. 运维工单
-
-- 工单关联具体设备，可选关联触发告警；从告警创建工单后，告警自动进入 `PROCESSING`。
-- 支持创建、分配、更新状态和追加处理记录；状态流转为：
-
-```text
-PENDING → PROCESSING → COMPLETED
-   └──────────┴──────→ CANCELLED
-```
-
-- `COMPLETED`、`CANCELLED` 为终态；完成工单时记录完成时间，关联告警自动关闭为 `RESOLVED`。
-- 重要操作使用事务，并自动写入 `maintenance_record` 时间线。
-- 管理员可分配、重新分配并管理全部工单；运维人员只能先领取未分配工单或处理已分配给自己的工单，不能处理或改派他人已分配工单；工单处理人仅允许启用状态的运维人员。
-
-### 6. 首页仪表盘
-
-首页数据全部来自后端聚合查询：电站总数、设备总数、在线数、故障数、待处理告警数、平均监测 SOH、电站状态分布、设备健康度排名、最近告警，以及所选电池组近 24 小时趋势。
-
-## 核心业务流程
-
-1. 管理员登录系统；
-2. 在“电站管理”创建电站，在“设备管理”创建多个电池组/BMS/PCS；
-3. 启动模拟采集（默认已启动），观察“实时监测”数据持续更新；
-4. 在“历史数据”按时间范围查看运行曲线与原始记录；
-5. 在实时监测页对在线电池组注入高温异常；
-6. 下一轮采集触发 `HIGH_TEMPERATURE` 告警；连续异常只更新同一告警的触发次数；
-7. 运维人员登录，在“告警管理”查看详情并标记已解决或忽略，也可直接创建关联工单；
-8. 在“运维工单”分配处理人，开始处理、追加维修记录并完成工单；
-9. 在“寿命评估”选择电池组，执行评估，查看容量法 SOH、历史衰减曲线、线性回归与剩余寿命估算；
-10. 返回首页查看最新统计、健康度排名和告警摘要。
-
-## 模拟数据采集说明
-
-模拟采集相关类位于 `com.desslms.simulation`：
-
-- `SimulationStateStore`：为每台设备维护独立状态，包括 SOC、温度、电流、累计循环、实际容量、充放电方向与模拟异常；
-- `SimulationDataCollector`：采集边界接口，便于以后替换为 MQTT/Modbus 采集实现；
-- `SimulatedDataCollector`：根据当前状态生成一组相互关联的数据；
-- `SimulationScheduler`：按配置间隔调用 `MonitoringService.collectOnce()`；
-- `MonitoringService`：只负责编排“采集 → 持久化 → 异常检测 → 周期性评估”，不把模拟算法堆积在定时任务中。
-
-主要模拟规律：
-
-- SOC 到高/低边界时切换充电或放电方向，电流符号随方向变化；
-- 电压由 SOC 和电流共同决定，充电时端电压升高、放电时降低；
-- 温度跟随电流大小并以惯性趋近目标温度，因此注入高温后不会瞬间恢复；
-- 累计循环按吞吐量折算，容量随循环缓慢衰减，SOH 不会每轮随机跳变；
-- 每台设备有独立状态，服务重启后会从最近一条监测/评估记录恢复初始状态；
-- 离线、故障和维护中的设备不参与正常数据生成。
-
-## SOH 与 RUL 算法说明
-
-### 概念区分
-
-- **SOC**：当前剩余电量百分比；
-- **SOH**：电池健康状态，表示当前实际可用容量相对额定容量的比例；
-- **RUL**：剩余使用寿命，由历史健康度衰减趋势估算。
-
-监测数据中的 `soh` 是采集侧的模拟监测值；评估记录中的 `soh` 是由独立的容量测量源得到的实际可用容量按公式计算，两者来源分开。
-
-### SOH 计算
-
-`SohCalculator` 实现：
-
-```text
-SOH(%) = 实际可用容量(Ah) / 额定容量(Ah) × 100
-```
-
-结果保留 4 位小数。每次执行评估都会把额定容量、实际容量、SOH、累计循环和评估时间保存到 `battery_assessment`。
-
-### 衰减趋势与 RUL 预测
-
-`RulPredictor` 对历史评估记录中的 `(累计循环次数 n, SOH)` 做最小二乘线性回归：
-
-```text
-SOH = a + b × n
-```
-
-以 `SOH = 80%` 作为演示寿命终点：
-
-```text
-预计终点循环次数 = (80 - a) / b
-RUL 剩余循环次数 = max(预计终点循环次数 - 当前循环次数, 0)
-RUL 剩余天数 = 剩余循环次数 / 平均每日循环次数
-```
-
-为避免输出不可靠结果，模型作如下处理：
-
-| 状态 | 条件 | 处理 |
-| --- | --- | --- |
-| `INSUFFICIENT_DATA` | 历史评估点少于 5 条，或循环次数无变化 | 不输出 RUL |
-| `NOT_DECAYING` | 拟合斜率 `b ≥ 0` | 不输出有限 RUL |
-| `UNRELIABLE_TREND` | 拟合优度 `R² < 0.6` | 不输出 RUL |
-| `EXCESSIVE_RANGE` | 估算剩余循环超过 50,000 次 | 不输出有限 RUL |
-| `REACHED_END_OF_LIFE` | 当前 SOH ≤ 80% | 剩余循环与天数按 0 计 |
-| `OK` | 满足上述条件 | 标记为估算值并输出剩余循环与天数 |
-
-平均每日循环由首尾评估记录的循环差与时间差推算；历史跨度不足 6 小时时使用 1 次/天的保守演示假设。
-
-> 该模型是课程设计使用的简化线性模型，不是工业级电池寿命预测模型。前端与报告接口均明确标记“估算值”及模型说明。
-
-## 统一接口约定
-
-成功响应：
-
-```json
-{
-  "code": 200,
-  "message": "success",
-  "data": {}
-}
-```
-
-分页数据统一为：
-
-```json
-{
-  "records": [],
-  "total": 0,
-  "pageNum": 1,
-  "pageSize": 10
-}
-```
-
-主要接口前缀：
-
-| 模块 | 接口前缀 |
-| --- | --- |
-| 认证与个人中心 | `/api/auth` |
-| 用户与角色 | `/api/users`、`/api/roles` |
-| 电站 | `/api/stations` |
-| 设备 | `/api/devices` |
-| 运行监测与模拟控制 | `/api/monitoring` |
-| 告警 | `/api/alarms` |
-| 寿命评估 | `/api/assessments` |
-| 运维工单 | `/api/orders` |
-| 首页统计 | `/api/dashboard/overview` |
-
-## 测试
-
-运行全部后端测试：
+### 后端
 
 ```powershell
 cd backend
 .\mvnw.cmd test
 ```
 
-测试使用独立数据库 `dess_lms_test`，不会写入演示库 `dess_lms`。需保证本机 MySQL 可用且默认账号能创建该库。
+| 测试层 | 数量 | 覆盖重点 |
+| --- | ---: | --- |
+| 算法单元测试 | 9 | SOH 公式与精度、RUL 正常预测及五类异常/边界状态 |
+| 模拟器测试 | 3 | SOC 边界方向切换、高温异常生效 |
+| 接口集成测试 | 4 | 登录、CRUD、采集、历史窗口、告警、工单权限、并发领取、评估、仪表盘与越权 |
+| 合计 | **16** | JUnit 5 + MockMvc + 真实 MySQL |
 
-当前包含 16 个后端测试：
+集成测试使用独立数据库 `dess_lms_test`，关闭演示数据与定时采集。需要 MySQL 账号具备建库、建表和读写权限。
 
-- `SohCalculatorTest`：容量比计算、精度与非法容量；
-- `RulPredictorTest`：正常线性衰减、数据不足、无衰减、低相关、范围过大、已达寿命终点；
-- `SimulatedDataCollectorTest`：SOC 上下限充放电方向切换与高温异常注入；
-- `BusinessFlowIntegrationTest`：通过真实 HTTP 接口验证登录、电站/设备 CRUD、模拟采集、完整时间窗口历史查询、异常注入、告警去重与处理、工单领取/分配/处置权限、并发领取原子性、工单状态闭环、SOH/RUL 评估、仪表盘、逻辑删除与角色越权。
+### 前端
 
-前端验证命令：
-
-```powershell
+```bash
 cd frontend
 npm test
 npm run build
 ```
 
-前端 `npm test` 使用 Node 内置测试运行器，覆盖混合采样频率的缺口判断和查询状态请求序号，不新增测试框架依赖。
+当前包含 20 个 Node 内置测试，覆盖混合采样频率缺口判断、趋势摘要、查询状态与过期响应隔离、详情抽屉竞态、SOH 口径和中性图表主题。`npm run build` 用于验证生产打包。
 
-## 后续扩展方向
+---
 
-1. 用 MQTT、Modbus 适配器实现 `SimulationDataCollector` 的替代实现，接入真实设备数据；
-2. 用 WebSocket 或 SSE 推送实时监测与告警通知；
-3. 引入 Redis 管理 Token 黑名单、缓存统计和分布式告警状态；
-4. 增加 Excel 数据导出、PDF 评估报告导出和操作审计日志；
-5. 引入多因素 SOH 模型、置信区间与预测误差分析；
-6. 增加 Docker Compose 一键部署与数据归档任务；
-7. 在角色模型基础上扩展更细粒度的菜单与数据权限。
+## 项目结构
 
-以上扩展不属于第一阶段范围，当前版本未提前引入复杂中间件或机器学习平台。
+```text
+dess-lms/
+├─ backend/
+│  ├─ src/main/java/com/desslms/
+│  │  ├─ algorithm/      SOH 计算与 RUL 线性回归
+│  │  ├─ common/         统一响应、分页、全局异常
+│  │  ├─ config/         安全、属性绑定、演示数据初始化
+│  │  ├─ controller/     REST API 与角色入口
+│  │  ├─ dto/ vo/ entity 请求、展示与持久化模型
+│  │  ├─ mapper/         分页 SQL、聚合、行锁与条件更新
+│  │  ├─ security/       JWT 过滤器、认证失败处理、退出黑名单
+│  │  ├─ service/        事务、状态流转、权限归属与业务编排
+│  │  └─ simulation/     状态存储、采集边界、模拟器与调度
+│  └─ src/test/          算法、模拟器与 MySQL 接口集成测试
+├─ frontend/
+│  ├─ src/api/           Axios 实例与接口模块
+│  ├─ src/components/    导航、图表、查询错误状态
+│  ├─ src/composables/   查询序号、详情抽屉状态
+│  ├─ src/layouts/       后台布局与个人中心
+│  ├─ src/router/        路由与角色守卫
+│  ├─ src/stores/        响应式认证状态
+│  ├─ src/styles/        设计令牌、字体与全局样式
+│  ├─ src/utils/         指标计算、趋势摘要、图表主题
+│  ├─ src/views/         10 个业务视图
+│  └─ tests/             Node 单元测试
+├─ sql/
+│  ├─ schema.sql         核心表、索引、外键与逻辑删除
+│  └─ data.sql           默认角色、演示账号与关联关系
+├─ 开发文档.md            需求、架构约束与第一阶段验收标准
+├─ PRODUCT.md            产品定位、已确认规则与范围边界
+├─ DESIGN.md             前端设计系统与界面规范
+└─ README.md
+```
+
+## 项目文档
+
+- [`开发文档.md`](开发文档.md)：需求说明、架构约束与第一阶段验收标准；
+- [`PRODUCT.md`](PRODUCT.md)：产品定位、已确认业务规则与范围边界；
+- [`DESIGN.md`](DESIGN.md)：Neutral Instrument 设计系统、设计令牌与组件约束。
+
+前端生产样式的直接依据是 `frontend/src/styles/tokens.css` 与 `frontend/src/styles/index.css`；设计原型和过程截图只作为设计证据，不是生产实现依据。
+
+---
+
+## 技术演进方向
+
+以下内容不属于第一阶段已实现范围，按投入产出和落地顺序规划：
+
+### 1. 真实设备采集与消息链路
+
+- 新增 MQTT、Modbus TCP 采集适配器，实现 `SimulationDataCollector` 的替代实现；
+- 将“连接管理、消息解析、数据清洗、业务落库”拆分为独立采集网关；
+- 引入消息幂等键、断线重连、离线补传与采集质量标记；
+- 数据量增长后评估时序数据库或分区表，增加按时间归档与保留策略。
+
+### 2. 实时推送与前端性能
+
+- 使用 SSE 或 WebSocket 推送最新监测值和告警状态，替代固定间隔轮询；
+- 按电站或设备划分订阅主题，处理鉴权、重连、消息去重和背压；
+- 对 ECharts、Element Plus 等大依赖做按需加载和路由级拆包；
+- 补充 Playwright 端到端测试和关键组件测试，覆盖实时推送与大数据量图表场景。
+
+### 3. 认证与安全增强
+
+- 使用 Redis 存储退出黑名单、登录限流和短期状态；
+- 增加刷新 Token、密钥轮换、密码策略和强制改密；
+- 为告警处理、工单流转、用户管理和评估执行增加操作审计日志；
+- 在生产环境启用 HTTPS、可信反向代理头和更严格的 CORS 白名单。
+
+### 4. 生命周期评估模型
+
+- 将实际容量来源扩展为受控容量测试或标准化测试数据导入；
+- 在循环次数之外引入温度、倍率、内阻等特征，探索多因素 SOH 模型；
+- 为回归结果增加置信区间、误差分析和异常点检测；
+- 为模型名称、参数和版本建立持久化记录，支持评估结果对比与回放。
+
+### 5. 部署与可观测性
+
+- 提供 Docker Compose，编排后端、前端静态站点、MySQL 与反向代理；
+- 增加健康探针、结构化日志、指标采集和关键链路追踪；
+- 为工单状态冲突、采集失败、评估拒绝预测等场景建立细分指标；
+- 在 CI 中执行后端测试、前端测试、构建与镜像检查。
+
+### 6. 测试体系升级
+
+- 使用 Testcontainers 提供可复现的 MySQL 集成测试环境；
+- 增加工单创建失败时告警状态回滚等异常路径测试；
+- 覆盖前端路由权限、表单校验、实时刷新和图表交互；
+- 将代码格式、静态检查、依赖检查和构建验证纳入流水线。
+
+### 当前已知边界
+
+- 退出登录黑名单和模拟运行状态均为单进程内存状态，不适合直接多实例部署；
+- 真实采集、实时推送、操作审计与外部系统集成尚未实现；
+- 当前构建存在大于 500 kB 的前端 chunk，需要通过按需加载继续优化；
+- 自动化测试以算法、状态逻辑和接口集成为主，尚未覆盖浏览器端到端流程。
+
+---
+
+## 许可说明
+
+当前项目资料未声明开源许可证。如需允许他人复用、修改或分发代码，请根据实际授权意图补充 `LICENSE` 文件。
