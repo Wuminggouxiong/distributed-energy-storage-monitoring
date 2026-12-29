@@ -37,5 +37,8 @@ Thumbs.db
 .windsurf/
 .aider.tags.cache.v*/
 
+# Local design experiments
+prototypes/
+
 # Backups
 *.bak
