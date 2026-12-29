@@ -21,3 +21,21 @@ frontend/.vite/
 # OS
 Thumbs.db
 .DS_Store
+
+# Local AI tooling, skills, and design-tool state
+.agents/
+.claude/
+.cline/
+.codex/
+.continue/
+.cursor/
+.dsh/
+.gemini/
+.impeccable/
+.opencode/
+.roo/
+.windsurf/
+.aider.tags.cache.v*/
+
+# Backups
+*.bak
